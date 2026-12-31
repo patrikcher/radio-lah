@@ -13,8 +13,11 @@ This project is spec-driven: each phase is agreed before the next one starts.
 | Design research | [design-research.md](specs/design-research.md) | Done |
 | Plan | [plan.md](specs/plan.md) | Draft for review |
 | Device testing | [Test page](docs/index.html) | Built, not yet tested on real devices |
+| App design | [Preview](docs/preview.html) | For review. Plays on the device; TV controls come after device testing |
 | Build | – | Not started |
 
-Run the automated tests with `node tests/test-page.test.js` (needs Playwright).
+Run the automated tests with `node tests/app.test.js` and `node tests/test-page.test.js` (needs Playwright).
+
+The Barlow fonts in `docs/fonts` are under the SIL Open Font License.
 
 Not affiliated with any broadcaster. Audio plays directly from the stations' own streams.

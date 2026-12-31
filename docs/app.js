@@ -1,0 +1,338 @@
+/* sg-radio app preview. Plain ES5 so older TV browsers can run it.
+   Plays on this device. Sending to the TV is added after the device tests. */
+(function () {
+  'use strict';
+
+  var START_TIMEOUT = 10000;
+  var DIAL_STEP = 12;              // pixels per 0.1 MHz
+  var $ = function (id) { return document.getElementById(id); };
+  var audio = $('audio');
+  var current = null;
+  var state = 'idle';              // idle | connecting | playing | failed
+  var attempt = 0;                 // ignores late events from an earlier station
+  var failTimer = null;
+  var songs = {};                  // mount -> { title, artist, ends }
+  var rows = [];
+  var favourites = readFavourites();
+
+  // Colour follows the station's place on the FM dial, so neighbours look related.
+  // Lightness is tuned per hue so white text stays readable.
+  function colour(station) {
+    var hue = Math.round(205 + (station.fm - 88) / 12.5 * 190) % 360;
+    var light = hue < 75 ? 36 : (hue > 345 ? 42 : (hue > 285 ? 42 : (hue > 215 ? 50 : 36)));
+    return 'hsl(' + hue + ', 68%, ' + light + '%)';
+  }
+  function freq(station) { return station.fm.toFixed(1); }
+
+  function readFavourites() {
+    try { return JSON.parse(localStorage.getItem('favourites')) || []; } catch (e) { return []; }
+  }
+  function isFavourite(s) { return favourites.indexOf(s.mount) >= 0; }
+  function toggleFavourite(s) {
+    favourites = isFavourite(s) ? favourites.filter(function (m) { return m !== s.mount; }) : favourites.concat(s.mount);
+    try { localStorage.setItem('favourites', JSON.stringify(favourites)); } catch (e) { /* private mode */ }
+    $('say').textContent = s.name + (isFavourite(s) ? ' added to favourites' : ' removed from favourites');
+    buildList();
+    render();
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) { n.className = cls; }
+    if (text) { n.textContent = text; }
+    return n;
+  }
+  function setIcon(button, name, label) {
+    if (button.getAttribute('data-icon') !== name) {
+      button.innerHTML = '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
+      button.setAttribute('data-icon', name);
+    }
+    button.setAttribute('aria-label', label);
+  }
+  function text(node, value) { if (node.textContent !== value) { node.textContent = value; } }
+
+  // ---------- list ----------
+  function buildList() {
+    var focused = document.activeElement && document.activeElement.getAttribute('data-key');
+    var groups = [];
+    var fav = STATIONS.filter(isFavourite);
+    if (fav.length) { groups.push(['Favourites', fav]); }
+    ['English', 'Chinese', 'Malay', 'Tamil'].forEach(function (language) {
+      var rest = STATIONS.filter(function (s) { return s.language === language && !isFavourite(s); });
+      if (rest.length) { groups.push([language, rest]); }
+    });
+    $('list').innerHTML = '';
+    rows = [];
+    groups.forEach(function (g) {
+      var section = el('section', 'group');
+      section.appendChild(el('h2', '', g[0]));
+      var ul = el('ul', 'rows');
+      g[1].forEach(function (s) { ul.appendChild(buildRow(s)); });
+      section.appendChild(ul);
+      $('list').appendChild(section);
+    });
+    if (focused) {
+      var again = document.querySelector('[data-key="' + focused + '"]');
+      if (again) { again.focus(); }
+    }
+  }
+
+  function buildRow(s) {
+    var li = el('li', 'rowline');
+    var button = el('button', 'station');
+    button.type = 'button';
+    button.setAttribute('data-key', 'play-' + s.mount);
+    var tile = el('span', 'tile', freq(s));
+    tile.style.setProperty('--c', colour(s));
+    tile.setAttribute('aria-hidden', 'true');
+    var words = el('span', 'words');
+    var sub = el('span', 'sub');
+    words.appendChild(el('span', 'name', s.name));
+    words.appendChild(sub);
+    button.appendChild(tile);
+    button.appendChild(words);
+    button.addEventListener('click', function () {
+      if (current === s && (state === 'playing' || state === 'connecting')) { openFull(); } else { play(s); }
+    });
+    var heart = el('button', 'icon heart');
+    heart.type = 'button';
+    heart.setAttribute('data-key', 'heart-' + s.mount);
+    setIcon(heart, 'heart', 'Favourite ' + s.name);
+    heart.setAttribute('aria-pressed', String(isFavourite(s)));
+    heart.addEventListener('click', function () { toggleFavourite(s); });
+    li.appendChild(button);
+    li.appendChild(heart);
+    rows.push({ station: s, li: li, sub: sub, button: button });
+    return li;
+  }
+
+  // ---------- drawing ----------
+  function songFor(s) {
+    var song = songs[s.mount];
+    return song && song.ends > Date.now() ? song : null;
+  }
+  function songLine(s) {
+    var song = songFor(s);
+    return song ? song.title + (song.artist ? ' – ' + song.artist : '') : s.about;
+  }
+  var WORDS = { idle: 'Stopped', connecting: 'Connecting…', playing: 'Playing', failed: 'Can\'t play' };
+
+  function render() {
+    rows.forEach(function (r) {
+      var on = r.station === current && state !== 'idle';
+      r.li.className = 'rowline' + (on ? ' current ' + state : '');
+      var line = songLine(r.station);
+      var want = (on ? WORDS[state] : '') + '|' + line;
+      if (r.shown !== want) {
+        r.shown = want;
+        r.sub.textContent = '';
+        if (on) { r.sub.appendChild(el('span', 'flag', WORDS[state])); }
+        r.sub.appendChild(document.createTextNode((on ? ' · ' : '') + line));
+      }
+      if (on) { r.button.setAttribute('aria-current', 'true'); } else { r.button.removeAttribute('aria-current'); }
+    });
+    text($('offline'), navigator.onLine === false ? 'You\'re offline' : '');
+    if (!current) { return; }
+
+    var c = colour(current);
+    var song = songFor(current);
+    var busy = state === 'playing' || state === 'connecting';
+    var icon = busy ? 'stop' : (state === 'failed' ? 'retry' : 'play');
+    var label = (busy ? 'Stop ' : (state === 'failed' ? 'Try again: ' : 'Play ')) + current.name;
+    $('mini').hidden = false;
+    $('mini').className = 'mini ' + state;
+    $('miniTile').style.setProperty('--c', c);
+    text($('miniTile'), freq(current));
+    text($('miniName'), current.name);
+    text($('miniSub'), state === 'playing' ? songLine(current) : WORDS[state]);
+    setIcon($('miniToggle'), icon, label);
+
+    $('full').className = 'full ' + state;
+    $('full').style.setProperty('--c', c);
+    text($('freq'), freq(current));
+    $('ticks').style.transform = 'translateX(' + (-(current.fm - 87) * 10 * DIAL_STEP) + 'px)';
+    text($('fullName'), current.name);
+    text($('fullSong'), song ? song.title : current.about);
+    text($('fullArtist'), song ? song.artist : '');
+    text($('fullState'), state === 'playing' ? 'Live on this device'
+      : state === 'connecting' ? 'Connecting…'
+      : state === 'idle' ? 'Stopped'
+      : navigator.onLine === false ? 'You\'re offline. Reconnect, then try again.'
+      : 'Can\'t play ' + current.name + ' right now. Check your connection, or try another station.');
+    setIcon($('fullToggle'), icon, label);
+    $('fullHeart').setAttribute('aria-label', 'Favourite ' + current.name);
+    $('fullHeart').setAttribute('aria-pressed', String(isFavourite(current)));
+    document.title = state === 'playing' ? current.name + ' · sg-radio' : 'sg-radio';
+    updateLockScreen(song);
+  }
+
+  // ---------- playback ----------
+  function setState(next) {
+    if (state !== next) {
+      $('say').textContent = next === 'failed'
+        ? 'Can\'t play ' + current.name + ' right now. Check your connection, or try another station.'
+        : WORDS[next] + ' ' + current.name;
+    }
+    state = next;
+    render();
+  }
+  function silence() { audio.pause(); audio.removeAttribute('src'); audio.load(); }
+  function fail() { attempt++; clearTimeout(failTimer); silence(); setState('failed'); }
+  function armTimeout() {
+    var mine = attempt;
+    clearTimeout(failTimer);
+    failTimer = setTimeout(function () { if (mine === attempt && state === 'connecting') { fail(); } }, START_TIMEOUT);
+  }
+  function play(s) {
+    var mine = ++attempt;
+    current = s;
+    state = 'idle';
+    setState('connecting');
+    armTimeout();
+    audio.src = streamUrl(s, 'aac');
+    var promise = audio.play();
+    if (promise && promise.catch) { promise.catch(function () { if (mine === attempt) { fail(); } }); }
+    loadSong(s);
+  }
+  function stop() { attempt++; clearTimeout(failTimer); silence(); setState('idle'); }
+  function toggle() { if (state === 'playing' || state === 'connecting') { stop(); } else { play(current); } }
+
+  audio.addEventListener('playing', function () {
+    if (state === 'connecting') { clearTimeout(failTimer); setState('playing'); }
+  });
+  audio.addEventListener('waiting', function () {
+    if (state === 'playing') { setState('connecting'); armTimeout(); }
+  });
+  audio.addEventListener('error', function () {
+    if (audio.getAttribute('src') && (state === 'connecting' || state === 'playing')) { fail(); }
+  });
+  audio.addEventListener('ended', function () { if (state === 'playing') { fail(); } });
+  audio.addEventListener('pause', function () {
+    if (audio.getAttribute('src') && !audio.ended && state === 'playing') { stop(); }
+  });
+
+  var lockShown = '';
+  function updateLockScreen(song) {
+    if (!('mediaSession' in navigator) || !window.MediaMetadata) { return; }
+    var key = current.name + (song ? song.title : '');
+    if (key === lockShown) { return; }
+    lockShown = key;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: song ? song.title : current.name,
+      artist: song ? song.artist : current.about,
+      album: current.name,
+      artwork: [{ src: new URL('icon.png', location.href).href, sizes: '512x512', type: 'image/png' }]
+    });
+  }
+  if ('mediaSession' in navigator) {
+    [['play', function () { if (current) { play(current); } }], ['pause', stop], ['stop', stop]].forEach(function (a) {
+      try { navigator.mediaSession.setActionHandler(a[0], a[1]); } catch (e) { /* not supported */ }
+    });
+  }
+
+  // ---------- current songs ----------
+  function loadSong(s) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', 'https://np.tritondigital.com/public/nowplaying?mountName=' + s.mount + 'AAC&numberToFetch=1&eventType=track');
+    xhr.onload = function () {
+      var p = {};
+      var nodes = xhr.responseXML ? xhr.responseXML.getElementsByTagName('property') : [];
+      for (var i = 0; i < nodes.length; i++) { p[nodes[i].getAttribute('name')] = nodes[i].textContent.trim(); }
+      var ends = Number(p.cue_time_start) + Number(p.cue_time_duration);
+      // Without a known end time we cannot tell whether a song is stale, so leave it out.
+      if (p.cue_title && ends) { songs[s.mount] = { title: p.cue_title, artist: p.track_artist_name || '', ends: ends }; }
+      render();
+    };
+    xhr.send();
+  }
+  function refreshSongs(all) {
+    if (document.hidden && state !== 'playing') { return; }
+    STATIONS.forEach(function (s) {
+      if (!songFor(s) && (all || s === current)) { loadSong(s); }
+    });
+    render();
+  }
+
+  // ---------- full player ----------
+  function openFull() {
+    $('full').hidden = false;
+    $('home').setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = 'hidden';
+    $('fullToggle').focus();
+  }
+  function closeFull() {
+    $('full').hidden = true;
+    $('home').removeAttribute('aria-hidden');
+    document.body.style.overflow = '';
+    $('open').focus();
+  }
+  $('open').addEventListener('click', openFull);
+  $('close').addEventListener('click', closeFull);
+  $('miniToggle').addEventListener('click', toggle);
+  $('fullToggle').addEventListener('click', toggle);
+  $('fullHeart').addEventListener('click', function () { toggleFavourite(current); });
+  $('volume').addEventListener('input', function () { audio.volume = Number($('volume').value); });
+  audio.volume = 0.5;                                  // iPhones ignore this, so hide the slider there
+  $('volumeWrap').hidden = audio.volume !== 0.5;
+  audio.volume = 1;
+
+  // ---------- keyboard and TV remote ----------
+  function focusable() {
+    var scope = $('full').hidden ? document : $('full');
+    return [].slice.call(scope.querySelectorAll('button, input')).filter(function (n) { return n.offsetWidth > 0; });
+  }
+  document.addEventListener('keydown', function (e) {
+    var open = !$('full').hidden;
+    if (open && e.keyCode === 27) { closeFull(); return; }
+    var items = focusable();
+    var here = document.activeElement;
+    if (open && e.keyCode === 9) {
+      var edge = e.shiftKey ? items[0] : items[items.length - 1];
+      if (here === edge) { (e.shiftKey ? items[items.length - 1] : items[0]).focus(); e.preventDefault(); }
+      return;
+    }
+    var dir = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] }[e.keyCode];
+    if (!dir || (here.type === 'range' && dir[0])) { return; }
+    e.preventDefault();
+    if (items.indexOf(here) < 0) { items[0].focus(); return; }
+    var a = here.getBoundingClientRect();
+    var best = null;
+    var bestScore = Infinity;
+    items.forEach(function (n) {
+      if (n === here) { return; }
+      // The mini player floats over the list, so it is only reached from the last row.
+      var r = n.getBoundingClientRect();
+      var floating = !open && $('mini').contains(n);
+      var fromMini = !open && $('mini').contains(here);
+      if (floating !== fromMini && (dir[0] || (floating ? dir[1] < 0 : dir[1] > 0))) { return; }
+      var dx = (r.left + r.width / 2) - (a.left + a.width / 2);
+      var dy = (r.top + r.height / 2) - (a.top + a.height / 2);
+      var along = floating !== fromMini ? 5000 : (dir[0] ? dx * dir[0] : dy * dir[1]);
+      if (fromMini && !floating) { along = 5000 - r.top; }
+      var across = Math.abs(dir[0] ? dy : dx);
+      if (along < 5 || (dir[0] && across > a.height / 2)) { return; }
+      var score = along * (dir[0] ? 1 : 100) + across;
+      if (score < bestScore) { bestScore = score; best = n; }
+    });
+    if (best) { best.focus(); if (best.scrollIntoView && !$('mini').contains(best)) { best.scrollIntoView({ block: 'center' }); } }
+  });
+
+  // ---------- start ----------
+  (function () {
+    for (var t = 790; t <= 1090; t += 2) {
+      var x = (t - 870) * DIAL_STEP + 'px';
+      var tick = el('i', t % 10 ? '' : 'major');
+      tick.style.left = x;
+      $('ticks').appendChild(tick);
+      if (t % 10 === 0) { var b = el('b', '', String(t / 10)); b.style.left = x; $('ticks').appendChild(b); }
+    }
+  })();
+  window.addEventListener('online', render);
+  window.addEventListener('offline', render);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshSongs(true); } });
+  buildList();
+  render();
+  refreshSongs(true);
+  setInterval(function () { refreshSongs(false); }, 15000);
+  setInterval(function () { refreshSongs(true); }, 60000);
+})();
