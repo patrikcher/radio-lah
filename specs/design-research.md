@@ -44,6 +44,8 @@ Added December 2026 from three more Mobbin searches. Mobbin shows still images, 
 | A light tint covers the item while it is held | [Material Design states](https://m2.material.io/go/design-states) | Tint on rows and buttons. The round play/stop button also shrinks slightly; support for shrinking is informal only |
 | Movement over 5 seconds beside other content needs a way to stop it | [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide) | Stop works while connecting. Reconnecting, which can last 5 minutes, uses words only |
 
+Playing bars beside the current item are seen in [Instagram's music list](https://mobbin.com/screens/e67b79bd-0071-4db1-b75a-00a441b33aa7). Ours move for under 5 seconds and then rest, because of WCAG 2.2.2. The player slide and heart pop are our own choices, not Mobbin findings.
+
 **Not used:** a pulse on the station tile (no clear example found, and a ring is more familiar), vibration (not properly supported on iPhone web pages), and bars that follow the music (the streams may not allow it).
 
 ## Resulting structure

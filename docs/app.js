@@ -47,12 +47,24 @@
     try { return JSON.parse(localStorage.getItem('favourites')) || []; } catch (e) { return []; }
   }
   function isFavourite(s) { return favourites.indexOf(s.mount) >= 0; }
+  // Movement is skipped on the TV, which may be slow, and when the device asks for less of it.
+  function canMove() {
+    return !onTvBrowser && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  var moveTimer = null;
   function toggleFavourite(s) {
     favourites = isFavourite(s) ? favourites.filter(function (m) { return m !== s.mount; }) : favourites.concat(s.mount);
     try { localStorage.setItem('favourites', JSON.stringify(favourites)); } catch (e) { /* private mode */ }
     $('say').textContent = s.name + (isFavourite(s) ? ' added to favourites' : ' removed from favourites');
-    buildList();
     render();
+    // Let the heart fill and pop where it was tapped, then move the station.
+    clearTimeout(moveTimer);
+    if (isFavourite(s) && canMove()) {
+      rows.concat({ station: current, heart: $('fullHeart') }).forEach(function (r) {
+        if (r.station === s) { r.heart.classList.add('pop'); }
+      });
+      moveTimer = setTimeout(function () { $('fullHeart').classList.remove('pop'); buildList(); render(); }, 320);
+    } else { $('fullHeart').classList.remove('pop'); buildList(); render(); }
   }
 
   function el(tag, cls, text) {
@@ -121,7 +133,7 @@
     heart.addEventListener('click', function () { toggleFavourite(s); });
     li.appendChild(button);
     li.appendChild(heart);
-    rows.push({ station: s, li: li, sub: sub, button: button });
+    rows.push({ station: s, li: li, sub: sub, button: button, heart: heart });
     return li;
   }
 
@@ -138,6 +150,12 @@
     if (node.shown === want) { return; }
     node.shown = want;
     node.textContent = '';
+    if (flag === WORDS.playing) {
+      var bars = el('span', 'bars');
+      bars.setAttribute('aria-hidden', 'true');
+      bars.innerHTML = '<i></i><i></i><i></i>';
+      node.appendChild(bars);
+    }
     if (flag) { node.appendChild(el('span', 'flag', flag)); }
     if (flag && line) { node.appendChild(document.createTextNode(' · ')); }
     if (song) {
@@ -156,6 +174,7 @@
       var on = r.station === current && view !== 'idle';
       r.li.className = 'rowline' + (on ? ' current ' + view : '');
       writeLine(r.sub, on ? WORDS[view] : '', r.station);
+      r.heart.setAttribute('aria-pressed', String(isFavourite(r.station)));
       if (on) { r.button.setAttribute('aria-current', 'true'); } else { r.button.removeAttribute('aria-current'); }
     });
     text($('offline'), navigator.onLine === false ? 'You\'re offline' : '');
@@ -334,14 +353,23 @@
   }
 
   // ---------- full player ----------
+  var fullOpen = false;
+  var closeTimer = null;
   function openFull() {
+    clearTimeout(closeTimer);
+    fullOpen = true;
+    $('full').removeAttribute('data-closing');
     $('full').hidden = false;
     $('home').setAttribute('aria-hidden', 'true');
     document.body.style.overflow = 'hidden';
     $('fullToggle').focus();
   }
   function closeFull() {
-    $('full').hidden = true;
+    fullOpen = false;
+    if (canMove()) {
+      $('full').setAttribute('data-closing', '');      // slides down, then hides
+      closeTimer = setTimeout(function () { $('full').hidden = true; }, 220);
+    } else { $('full').hidden = true; }
     $('home').removeAttribute('aria-hidden');
     document.body.style.overflow = '';
     $('open').focus();
@@ -486,11 +514,11 @@
 
   // ---------- keyboard and TV remote ----------
   function focusable() {
-    var scope = $('full').hidden ? document : $('full');
+    var scope = fullOpen ? $('full') : $('home').parentNode;
     return [].slice.call(scope.querySelectorAll('button, input')).filter(function (n) { return n.offsetWidth > 0; });
   }
   document.addEventListener('keydown', function (e) {
-    var open = !$('full').hidden;
+    var open = fullOpen;
     if (open && e.keyCode === 27) { closeFull(); return; }
     var items = focusable();
     var here = document.activeElement;

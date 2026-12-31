@@ -11,7 +11,10 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 - The row and mini player show "Connecting…" at once, then "Playing" when sound starts.
 - While connecting, a ring turns on the stop button in the mini and full players. The button still works. Reconnecting shows words only.
 - Rows and buttons show a light tint as soon as they are pressed; the round play/stop button also shrinks slightly.
-- With reduced motion turned on, the ring stays still and nothing shrinks. The tint and words remain.
+- Small bars beside "Playing" mark the current station. They move for under 5 seconds, then rest. They do not follow the sound.
+- The full player slides up from the mini player and back down.
+- A heart pops when a station is added to Favourites, then the station moves to that section.
+- With reduced motion turned on, nothing moves; the ring, bars, tint and words remain. In the TV's browser, the bars, player and heart do not move either.
 - Stop ends playback. Play rejoins the live broadcast.
 - Volume can be changed where the device allows it.
 

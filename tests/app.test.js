@@ -43,7 +43,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       await says(p, '#miniSub', 'Test Song');
       await p.click('#open'); await says(p, '#fullState', 'Live on this device');
       await p.click('#fullToggle'); await says(p, '#fullState', 'Stopped');
-      await p.keyboard.press('Escape'); assert(await p.locator('#full').isHidden());
+      await p.keyboard.press('Escape'); await p.locator('#full').waitFor({ state: 'hidden' });
       assert.deepEqual(p.errors, []);
     },
     async 'old song details are not shown'() {
@@ -90,6 +90,30 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       await p.click('#close'); await row(p, 'YES 933').hover(); await p.mouse.down();
       assert(await p.evaluate(() => [...document.querySelectorAll('.station')].some(b => getComputedStyle(b, '::before').opacity === '0.12')));
       await p.mouse.up();
+    },
+    async 'bars, player slide and heart pop'() {
+      const p = await open(390);
+      const anim = sel => p.evaluate(s => { const c = getComputedStyle(document.querySelector(s)); return [c.animationName, parseFloat(c.animationDuration) * c.animationIterationCount]; }, sel);
+      await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      assert.equal(await p.locator('.bars').count(), 1);
+      for (const n of [1, 2, 3]) { const [name, secs] = await anim(`.bars i:nth-child(${n})`); assert.match(name, /^bar/); assert(secs < 5, 'bars rest within 5 seconds'); }
+      await p.click('#open'); assert.equal((await anim('#full'))[0], 'slide-up');
+      await p.click('#close'); assert.equal((await anim('#full'))[0], 'slide-down');
+      assert.equal(await p.evaluate(() => document.activeElement.id), 'open');
+      await p.evaluate(() => { document.getElementById('open').click(); }); await p.waitForTimeout(400);
+      assert(await p.locator('#full').isVisible(), 'opening again while it closes keeps it open');
+      await p.click('#close'); await p.locator('#full').waitFor({ state: 'hidden' });
+      const heart = p.getByRole('button', { name: 'Favourite 987', exact: true });
+      await heart.click(); assert.equal(await p.locator('.heart.pop').count(), 1);
+      assert.equal(await heart.getAttribute('aria-pressed'), 'true');
+      await says(p, '.group', 'Favourites');
+      await heart.click(); assert.equal(await p.locator('.heart.pop').count(), 0);
+      assert.doesNotMatch(await p.locator('#list').textContent(), /Favourites/);
+      await p.click('#miniToggle'); await says(p, '#miniSub', 'Stopped'); assert.equal(await p.locator('.bars').count(), 0);
+      await p.emulateMedia({ reducedMotion: 'reduce' });
+      await p.click('#open'); await p.keyboard.press('Escape'); assert(await p.locator('#full').isHidden(), 'closes at once');
+      await heart.click(); assert.equal(await p.locator('.heart.pop').count(), 0);
+      assert.match(await p.locator('.group').first().textContent(), /Favourites/); assert.deepEqual(p.errors, []);
     },
     async 'a broken station explains itself and others still play'() {
       const p = await open(390);
@@ -168,6 +192,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     async 'every section is in frequency order, favourites included'() {
       const p = await open(390);
       for (const n of ['OLI 968', '987', 'RIA 897']) await p.getByRole('button', { name: 'Favourite ' + n, exact: true }).click();
+      await p.waitForTimeout(500);
       const groups = await p.locator('.group').evaluateAll(gs => gs.map(g => [...g.querySelectorAll('.tile')].map(t => parseFloat(t.textContent))));
       assert.deepEqual(groups[0], [89.7, 96.8, 98.7]);
       assert.equal(groups.flat().length, 18);

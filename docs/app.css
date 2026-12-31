@@ -59,6 +59,24 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .connecting .big::after { top: 7px; right: 7px; bottom: 7px; left: 7px; border-width: 4px; }
 @keyframes turn { to { transform: rotate(360deg); } }
 
+/* ---- playing: bars move for under 5 seconds, then rest, so nothing keeps moving beside the list ---- */
+.bars { display: inline-block; height: 13px; margin-right: 6px; vertical-align: -1px; color: var(--ink); white-space: nowrap; }
+.bars i { display: inline-block; width: 3px; height: 13px; margin-right: 2px; border-radius: 1px; background: currentColor; transform: scaleY(.55); transform-origin: bottom; animation: bar .9s ease-in-out 5; }
+.bars i:nth-child(2) { transform: scaleY(1); animation-name: bar-tall; }
+.bars i:nth-child(3) { transform: scaleY(.75); animation-duration: .75s; animation-iteration-count: 6; }
+@keyframes bar { 30% { transform: scaleY(1); } 65% { transform: scaleY(.25); } }
+@keyframes bar-tall { 40% { transform: scaleY(.3); } 75% { transform: scaleY(.7); } }
+
+/* ---- full player slides up from the bottom bar and back down ---- */
+.full { animation: slide-up .3s cubic-bezier(.2,.8,.2,1); }
+.full[data-closing] { animation: slide-down .22s ease-in forwards; pointer-events: none; }
+@keyframes slide-up { from { transform: translateY(100%); } }
+@keyframes slide-down { to { transform: translateY(100%); } }
+
+/* ---- a heart pops when a station becomes a favourite ---- */
+.heart.pop svg { animation: pop .32s ease-out; }
+@keyframes pop { 45% { transform: scale(1.35); } }
+
 .mini .flag { color: inherit; font-weight: inherit; }
 
 /* ---- full player: the station's colour fills the screen ---- */
@@ -128,3 +146,4 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .tv .full-words h2 { margin-bottom: 2px; }
 .tv .state { margin-bottom: 12px; }
 .tv .volume, .tv .help { display: none; }
+.tv .full, .tv .bars i { animation: none; }
