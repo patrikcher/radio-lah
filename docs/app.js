@@ -4,6 +4,8 @@
   'use strict';
 
   var START_TIMEOUT = 10000;       // for each address
+  var RETRY_EVERY = 15000;
+  var GIVE_UP_AFTER = 5 * 60000;   // so the radio never bursts into life much later
   var SETTLED = 30000;             // after playing this long, a drop may use the backup again
   // Paste the ID from the Google Cast developer console here to use our own TV screen (tv.html).
   // While empty, the TV shows Google's standard screen.
@@ -12,12 +14,16 @@
   var $ = function (id) { return document.getElementById(id); };
   var audio = $('audio');
   var current = null;
-  var state = 'idle';              // idle | connecting | playing | failed
+  var state = 'idle';              // idle | connecting | playing | waiting (to reconnect) | failed
   var attempt = 0;                 // ignores late events from an earlier station
   var failTimer = null;
   var format = 'aac';              // address in use: 'aac' or 'mp3'
   var backupUsed = false;
   var playingSince = 0;
+  var wasPlaying = false;          // sound had started, so a failure means it dropped
+  var resumeUntil = 0;             // while reconnecting: when to give up
+  var retryTimer = null;
+  var startedOnTv = false;
   var bestFormat = {};             // mount -> the format that last worked, until the page closes
   var songs = {};                  // mount -> { title, artist, ends }
   var rows = [];
@@ -96,7 +102,7 @@
     button.appendChild(tile);
     button.appendChild(words);
     button.addEventListener('click', function () {
-      if (current === s && (state === 'playing' || state === 'connecting')) { openFull(); } else { play(s); }
+      if (current === s && (state === 'playing' || state === 'connecting' || state === 'waiting')) { openFull(); } else { play(s); }
     });
     var heart = el('button', 'icon heart');
     heart.type = 'button';
@@ -119,18 +125,20 @@
     var song = songFor(s);
     return song ? song.title + (song.artist ? ' – ' + song.artist : '') : s.about;
   }
-  var WORDS = { idle: 'Stopped', connecting: 'Connecting…', playing: 'Playing', failed: 'Can\'t play' };
+  var WORDS = { idle: 'Stopped', connecting: 'Connecting…', playing: 'Playing', waiting: 'Reconnecting…', failed: 'Can\'t play' };
 
   function render() {
+    // Show one steady message while reconnecting, not every attempt.
+    var view = resumeUntil && state === 'connecting' ? 'waiting' : state;
     rows.forEach(function (r) {
-      var on = r.station === current && state !== 'idle';
-      r.li.className = 'rowline' + (on ? ' current ' + state : '');
+      var on = r.station === current && view !== 'idle';
+      r.li.className = 'rowline' + (on ? ' current ' + view : '');
       var line = songLine(r.station);
-      var want = (on ? WORDS[state] : '') + '|' + line;
+      var want = (on ? WORDS[view] : '') + '|' + line;
       if (r.shown !== want) {
         r.shown = want;
         r.sub.textContent = '';
-        if (on) { r.sub.appendChild(el('span', 'flag', WORDS[state])); }
+        if (on) { r.sub.appendChild(el('span', 'flag', WORDS[view])); }
         r.sub.appendChild(document.createTextNode((on ? ' · ' : '') + line));
       }
       if (on) { r.button.setAttribute('aria-current', 'true'); } else { r.button.removeAttribute('aria-current'); }
@@ -140,54 +148,76 @@
 
     var c = stationColour(current);
     var song = songFor(current);
-    var busy = state === 'playing' || state === 'connecting';
-    var icon = busy ? 'stop' : (state === 'failed' ? 'retry' : 'play');
-    var label = (busy ? 'Stop ' : (state === 'failed' ? 'Try again: ' : 'Play ')) + current.name;
+    var busy = view === 'playing' || view === 'connecting' || view === 'waiting';
+    var icon = busy ? 'stop' : (view === 'failed' ? 'retry' : 'play');
+    var label = (busy ? 'Stop ' : (view === 'failed' ? 'Try again: ' : 'Play ')) + current.name;
     $('mini').hidden = false;
-    $('mini').className = 'mini ' + state;
+    $('mini').className = 'mini ' + view;
     $('miniTile').style.setProperty('--c', c);
     text($('miniTile'), freq(current));
     text($('miniName'), current.name);
-    text($('miniSub'), state === 'playing' ? (onTv() ? 'On ' + deviceName() + ' · ' : '') + songLine(current) : WORDS[state]);
+    text($('miniSub'), view === 'playing' ? (onTv() ? 'On ' + deviceName() + ' · ' : '') + songLine(current) : WORDS[view]);
     setIcon($('miniToggle'), icon, label);
 
-    $('full').className = 'full ' + state;
+    $('full').className = 'full ' + view;
     $('full').style.setProperty('--c', c);
     text($('freq'), freq(current));
     $('ticks').style.transform = dialOffset(current, DIAL_STEP, 'px');
     text($('fullName'), current.name);
     text($('fullSong'), song ? song.title : current.about);
     text($('fullArtist'), song ? song.artist : '');
-    text($('fullState'), state === 'playing' ? 'Live on ' + deviceName()
-      : state === 'connecting' ? 'Connecting…'
-      : state === 'idle' ? 'Stopped'
+    text($('fullState'), view === 'playing' ? 'Live on ' + deviceName()
+      : view === 'connecting' ? 'Connecting…'
+      : view === 'waiting' ? 'Connection lost. ' + current.name + ' will restart when it\'s back.'
+      : view === 'idle' ? 'Stopped'
       : navigator.onLine === false ? 'You\'re offline. Reconnect, then try again.'
       : 'Can\'t play ' + current.name + ' right now. Check your connection, or try another station.');
     setIcon($('fullToggle'), icon, label);
     $('fullHeart').setAttribute('aria-label', 'Favourite ' + current.name);
     $('fullHeart').setAttribute('aria-pressed', String(isFavourite(current)));
-    document.title = state === 'playing' ? current.name + ' · Radio Lah' : 'Radio Lah';
+    document.title = view === 'playing' ? current.name + ' · Radio Lah' : 'Radio Lah';
     renderTvButtons();
     updateLockScreen(song);
   }
 
   // ---------- playback ----------
   function setState(next) {
-    if (state !== next) {
-      $('say').textContent = next === 'failed'
+    if (state !== next && !(resumeUntil && next === 'connecting')) {
+      text($('say'), next === 'failed'
         ? 'Can\'t play ' + current.name + ' right now. Check your connection, or try another station.'
-        : WORDS[next] + ' ' + current.name;
+        : WORDS[next] + ' ' + current.name);
     }
     state = next;
     render();
   }
   function silence() { audio.pause(); audio.removeAttribute('src'); audio.load(); }
-  function fail() { attempt++; clearTimeout(failTimer); silence(); setState('failed'); }
+  function cancelRetry() { clearTimeout(retryTimer); wasPlaying = false; resumeUntil = 0; }
+  function fail() {
+    attempt++;
+    clearTimeout(failTimer);
+    clearTimeout(retryTimer);
+    silence();
+    if (wasPlaying && !resumeUntil) { resumeUntil = Date.now() + GIVE_UP_AFTER; }
+    if (wasPlaying && Date.now() < resumeUntil) {
+      setState('waiting');
+      retryTimer = setTimeout(retry, RETRY_EVERY);
+    } else {
+      cancelRetry();
+      setState('failed');
+    }
+  }
+  function retry() {
+    if (state !== 'waiting') { return; }
+    // Also stops us moving to this device when it was the TV that was playing.
+    if (Date.now() >= resumeUntil || navigator.onLine === false || startedOnTv !== isCasting()) { fail(); return; }
+    backupUsed = false;
+    start();
+  }
 
   // Each station has two addresses. Try the other one before giving up.
   function streamFailed() {
     if (state === 'playing' && Date.now() - playingSince > SETTLED) { backupUsed = false; }
-    if (backupUsed || navigator.onLine === false) { fail(); return; }
+    if (backupUsed || navigator.onLine === false || startedOnTv !== isCasting()) { fail(); return; }
     backupUsed = true;
     format = format === 'aac' ? 'mp3' : 'aac';
     start();
@@ -196,6 +226,9 @@
     clearTimeout(failTimer);
     if (state !== 'playing') { playingSince = Date.now(); }
     bestFormat[current.mount] = format;
+    clearTimeout(retryTimer);
+    wasPlaying = true;
+    resumeUntil = 0;
     setState('playing');
   }
   function armTimeout() {
@@ -207,6 +240,8 @@
     current = s;
     format = bestFormat[s.mount] || 'aac';
     backupUsed = false;
+    cancelRetry();
+    startedOnTv = isCasting();
     state = 'idle';
     start();
     loadSong(s);
@@ -222,18 +257,19 @@
       promise.catch(function (e) {
         if (mine !== attempt) { return; }
         // The browser wants a tap first, so another address would not help.
-        if (e.name === 'NotAllowedError') { fail(); } else { streamFailed(); }
+        if (e.name === 'NotAllowedError') { cancelRetry(); fail(); } else { streamFailed(); }
       });
     }
   }
   function stop() {
     attempt++;
+    cancelRetry();
     clearTimeout(failTimer);
     if (isCasting()) { controller.stop(); }
     silence();
     setState('idle');
   }
-  function toggle() { if (state === 'playing' || state === 'connecting') { stop(); } else { play(current); } }
+  function toggle() { if (state === 'playing' || state === 'connecting' || state === 'waiting') { stop(); } else { play(current); } }
 
   audio.addEventListener('playing', function () {
     if (state === 'connecting' && !isCasting()) { nowPlaying(); }
@@ -246,7 +282,9 @@
   });
   audio.addEventListener('ended', function () { if (state === 'playing' && !isCasting()) { streamFailed(); } });
   audio.addEventListener('pause', function () {
-    if (audio.getAttribute('src') && !audio.ended && state === 'playing') { stop(); }
+    if (audio.getAttribute('src') && !audio.ended && state === 'playing') {
+      if (navigator.onLine === false) { streamFailed(); } else { stop(); }
+    }
   });
 
   var lockShown = '';
@@ -363,6 +401,7 @@
       // Ignore the previous station's last moments while a new one is loading.
       if (state === 'connecting' && station && station !== current) { return; }
       if (station && !current) { current = station; loadSong(station); }
+      startedOnTv = true;
       if (!current) { return; }
       if (station) { format = remote.mediaInfo.contentId === streamUrl(station, 'mp3') ? 'mp3' : 'aac'; }
       nowPlaying();
@@ -373,6 +412,7 @@
       var session = castContext.getCurrentSession();
       var media = session && session.getMediaSession && session.getMediaSession();
       if (media && media.idleReason === chrome.cast.media.IdleReason.ERROR) { streamFailed(); return; }
+      cancelRetry();
       attempt++;                                       // stopped with the TV remote or another phone
       setState('idle');
     }
@@ -390,13 +430,14 @@
     context.addEventListener(fw.CastContextEventType.SESSION_STATE_CHANGED, function (e) {
       if (e.sessionState === fw.SessionState.SESSION_STARTED) {
         silence();
-        if (current && (state === 'playing' || state === 'connecting')) { play(current); }
+        if (current && (state === 'playing' || state === 'connecting' || state === 'waiting')) { play(current); }
       } else if (e.sessionState === fw.SessionState.SESSION_RESUMED) {
         followTv();
       } else if (e.sessionState === fw.SessionState.SESSION_ENDED) {
         // Never start playing on this device just because the TV disconnected.
         attempt++;
         clearTimeout(failTimer);
+        cancelRetry();
         if (current && state !== 'failed') { setState('idle'); }
         $('volume').value = audio.volume;
       }
@@ -468,7 +509,7 @@
 
   // ---------- start ----------
   drawDial($('ticks'), DIAL_STEP, 'px');
-  window.addEventListener('online', render);
+  window.addEventListener('online', function () { retry(); render(); });
   window.addEventListener('offline', render);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshSongs(true); } });
   buildList();

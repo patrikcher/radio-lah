@@ -15,22 +15,24 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     s.writeHead(200, { 'content-type': types[path.extname(f)] }); s.end(fs.readFileSync(f));
   }).listen(0);
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  async function open(width, hang, cast) {
+  async function open(width, hang, cast, clock) {
     const context = await browser.newContext({ viewport: { width, height: 800 } });
     const p = await context.newPage();
     p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
     await p.route(u => u.hostname !== 'localhost', r => {
       const u = r.request().url();
       if (u.includes('cast_sender')) return cast ? r.fulfill({ contentType: 'text/javascript', body: fakeCast }) : r.abort();
-      if (u.includes('redirect')) { p.asked = (p.asked || []).concat(u.split('/').pop()); return hang ? undefined : /GOLD905|KISS_92AAC/.test(u) ? r.fulfill({ status: 404 }) : r.fulfill({ contentType: 'audio/wav', body: wav }); }
+      if (u.includes('redirect')) { p.asked = (p.asked || []).concat(u.split('/').pop()); return hang ? undefined : p.down || /GOLD905|KISS_92AAC/.test(u) ? r.fulfill({ status: 404 }) : r.fulfill({ contentType: 'audio/wav', body: wav }); }
       const start = u.includes('YES933') ? Date.now() - 9e6 : Date.now() - 1000;   // YES 933 has a stale song
       return r.fulfill({ contentType: 'text/xml', headers: { 'access-control-allow-origin': '*' }, body:
         `<l><i><property name="cue_title">Test Song</property><property name="cue_time_start">${start}</property><property name="cue_time_duration">200000</property></i></l>` });
     });
+    if (clock) await p.clock.install();
     await p.goto(`http://localhost:${server.address().port}/index.html`);
     return p;
   }
   const row = (p, name) => p.locator('.station', { hasText: name });
+  const drop = p => p.evaluate(() => document.getElementById('audio').dispatchEvent(new Event('ended')));
   const says = (p, sel, t, ms) => p.waitForFunction(([s, x]) => document.querySelector(s).textContent.includes(x), [sel, t], { timeout: ms || 5000 });
   const tests = {
     async 'plays, opens the player, stops, and closes'() {
@@ -73,7 +75,40 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       const end = () => p.evaluate(() => document.getElementById('audio').dispatchEvent(new Event('ended')));
       await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
       await end(); await says(p, '.rowline.current', 'Playing'); assert.equal(await src(), 'CLASS95.mp3');
-      await end(); await says(p, '#miniSub', "Can't play");
+      await end(); await says(p, '#miniSub', 'Reconnecting');
+    },
+    async 'restarts when the connection returns, on the same station'() {
+      const p = await open(390); await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      await p.context().setOffline(true); await drop(p); await says(p, '#miniSub', 'Reconnecting');
+      await p.click('#open'); await says(p, '#fullState', 'Connection lost. CLASS 95 will restart');
+      await p.context().setOffline(false); await says(p, '#fullState', 'Live on this device');
+    },
+    async 'keeps trying when Wi-Fi stays connected but the internet is down'() {
+      const p = await open(390, false, false, true); await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      p.down = true; await drop(p); await says(p, '#miniSub', 'Reconnecting');
+      await p.waitForFunction(() => !document.getElementById('audio').getAttribute('src'));
+      p.down = false; await p.clock.fastForward(15500); await says(p, '.rowline.current', 'Playing');
+    },
+    async 'Stop cancels the restart'() {
+      const p = await open(390); await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      await p.context().setOffline(true); await drop(p); await says(p, '#miniSub', 'Reconnecting');
+      await p.click('#miniToggle'); await says(p, '#miniSub', 'Stopped');
+      await p.context().setOffline(false); await p.waitForTimeout(500); await says(p, '#miniSub', 'Stopped');
+    },
+    async 'gives up after 5 minutes and stays silent'() {
+      const p = await open(390, false, false, true); await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      await p.context().setOffline(true); await drop(p); await says(p, '#miniSub', 'Reconnecting');
+      await p.clock.fastForward(301000); await says(p, '#miniSub', "Can't play");
+      await p.context().setOffline(false); await p.waitForTimeout(500); await says(p, '#miniSub', "Can't play");
+    },
+    async 'a TV drop never restarts on the phone'() {
+      const p = await open(390, false, true); await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      await p.click('#miniCast'); await says(p, '#miniSub', 'On Living Room TV');
+      await p.evaluate(() => { fakeTV.failNext = 9; fakeTV.idleReason = 'ERROR'; fakeTV.state('IDLE'); }); await says(p, '#miniSub', 'Reconnecting');
+      await p.evaluate(() => fakeTV.end()); await says(p, '#miniSub', 'Stopped');
+      await p.context().setOffline(true); await p.context().setOffline(false); await p.waitForTimeout(500);
+      assert.equal(await p.evaluate(() => document.getElementById('audio').getAttribute('src')), null);
+      await says(p, '#miniSub', 'Stopped'); assert.deepEqual(p.errors, []);
     },
     async 'offline fails at once with the right message'() {
       const p = await open(390); await p.context().setOffline(true);

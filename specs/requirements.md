@@ -22,6 +22,7 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 
 ### 3. Handle failure
 - If no sound starts within 10 seconds, or playback drops and does not recover within 10 seconds, switch to the station's backup address. If that also fails within 10 seconds, show: "Can't play [station] right now. Check your connection, or try another station." with a **Try again** button.
+- If a station that was playing drops, keep trying for 5 minutes and restart when the connection returns. Stop cancels this. If the TV was playing, never restart on the phone.
 - If the device is offline, say that instead.
 - One failed station does not affect the others.
 
