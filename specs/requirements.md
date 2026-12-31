@@ -1,4 +1,4 @@
-# Requirements: sg-radio version 1
+# Requirements: Radio Lah version 1
 
 Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech-stack.md). Approved. Describes what the app does; technology choices are in tech-stack.md.
 

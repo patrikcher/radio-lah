@@ -1,4 +1,4 @@
-# sg-radio
+# Radio Lah
 
 A web app for listening to live Singapore radio and playing it on a TV.
 

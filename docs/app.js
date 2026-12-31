@@ -1,4 +1,4 @@
-/* sg-radio app. Plain ES5 so older TV browsers can run it.
+/* Radio Lah app. Plain ES5 so older TV browsers can run it.
    Plays on this device, or on a TV through Google Cast or AirPlay. */
 (function () {
   'use strict';
@@ -161,7 +161,7 @@
     setIcon($('fullToggle'), icon, label);
     $('fullHeart').setAttribute('aria-label', 'Favourite ' + current.name);
     $('fullHeart').setAttribute('aria-pressed', String(isFavourite(current)));
-    document.title = state === 'playing' ? current.name + ' · sg-radio' : 'sg-radio';
+    document.title = state === 'playing' ? current.name + ' · Radio Lah' : 'Radio Lah';
     renderTvButtons();
     updateLockScreen(song);
   }
@@ -299,7 +299,7 @@
     $('tvHelp').hidden = available;
     text($('tvHelp'), window.WebKitPlaybackTargetAvailabilityEvent
       ? 'To play on your TV, open an AirPlay receiver app on it.'
-      : 'To play on your TV, open sg-radio in Chrome on Android or a computer.');
+      : 'To play on your TV, open Radio Lah in Chrome on Android or a computer.');
   }
   function toggleTv() {
     if (isCasting()) {

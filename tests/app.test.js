@@ -103,7 +103,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     },
     async 'without TV support the app explains what to do'() {
       const p = await open(390); await row(p, 'CLASS 95').click(); await p.click('#open');
-      assert(await p.locator('#fullCast').isHidden()); await says(p, '#tvHelp', 'open sg-radio in Chrome');
+      assert(await p.locator('#fullCast').isHidden()); await says(p, '#tvHelp', 'open Radio Lah in Chrome');
     },
     async 'every station has artwork'() {
       const p = await open(390);

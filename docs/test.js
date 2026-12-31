@@ -120,7 +120,7 @@
     }
     if ('mediaSession' in navigator && window.MediaMetadata) {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: station.name, artist: 'sg-radio test',
+        title: station.name, artist: 'Radio Lah test',
         artwork: [{ src: new URL('art/' + station.mount + '.png', location.href).href, sizes: '800x800', type: 'image/png' }]
       });
     }
@@ -133,7 +133,7 @@
     info.streamType = media.StreamType.LIVE;
     info.metadata = new media.GenericMediaMetadata();
     info.metadata.title = station.name;
-    info.metadata.subtitle = 'sg-radio test';
+    info.metadata.subtitle = 'Radio Lah test';
     info.metadata.images = [new chrome.cast.Image(new URL('art/' + station.mount + '.png', location.href).href)];
     castContext.getCurrentSession().loadMedia(new media.LoadRequest(info)).then(
       function () { if (mine === attempt) { log('TV accepted the station'); } },
