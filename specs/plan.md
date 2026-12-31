@@ -16,7 +16,7 @@ Approved. Follows the [requirements](requirements.md).
 | TV browser | Must | Built | Try it on the TV |
 | AirPlay | Must | Built, checks deferred | Install a receiver app on the TV, then try it |
 | Failure messages and auto restart | Must | Built | Turn Wi-Fi off and on while playing |
-| Current song | Should | Built | Check it in the main app. The test page worked on iPhone |
+| Current song | Should | ✅ Done | |
 | Favourites | Should | Built | Add one, then reopen the app |
 | Backup streams | Should | Built | Hard to trigger on purpose; automated tests cover it |
 | Lock screen controls | Should | Built | Try play and stop on both phones |
