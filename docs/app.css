@@ -41,9 +41,14 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .heart[aria-pressed="true"] svg { fill: currentColor; }
 
 /* ---- mini player ---- */
-.mini { position: fixed; left: 8px; right: 8px; bottom: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; display: flex; align-items: center; padding: 8px; border-radius: 20px; background: var(--raised); box-shadow: var(--shadow); }
+.mini { position: fixed; left: 8px; right: 8px; bottom: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; display: flex; align-items: center; padding: 8px; border-radius: 20px; color: #fff; }
+/* the bar takes the station's colour, over a fade that hides the stations scrolling behind it */
+.mini::before { content: ''; position: absolute; z-index: -1; top: -28px; bottom: -60px; left: calc(50% - 50vw); right: calc(50% - 50vw); background: linear-gradient(transparent, var(--bg) 40px); pointer-events: none; }
+.mini::after { content: ''; position: absolute; z-index: -1; top: 0; right: 0; bottom: 0; left: 0; border-radius: 20px; background: var(--c); box-shadow: var(--shadow); transition: background-color .4s; }
+.mini .sub, .mini .icon { color: #fff; }
+.mini button:focus { outline-color: #fff; }
 .mini-open { flex: 1; min-width: 0; display: flex; align-items: center; border-radius: 14px; }
-.mini .tile { width: 52px; height: 52px; border-radius: 12px; font-size: 24px; }
+.mini .tile { width: 52px; height: 52px; border-radius: 12px; font-size: 24px; background: #fff; color: var(--c); }
 .round { flex: none; width: 52px; height: 52px; margin-left: 8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ink); color: var(--bg); }
 
 /* ---- press feedback: a tint at once, fading on release ---- */
@@ -56,6 +61,7 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 
 /* ---- connecting: a ring turns inside the edge of the stop button ---- */
 .connecting .round::after { content: ''; position: absolute; top: 4px; right: 4px; bottom: 4px; left: 4px; border: 3px solid currentColor; border-top-color: transparent; border-radius: 50%; pointer-events: none; animation: turn 1s linear infinite; }
+.mini .round { background: #fff; color: #15181f; }
 .connecting .big::after { top: 7px; right: 7px; bottom: 7px; left: 7px; border-width: 4px; }
 @keyframes turn { to { transform: rotate(360deg); } }
 
@@ -130,7 +136,7 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .reason { padding: 16px 4px; color: var(--soft); overflow-wrap: anywhere; }
 .gap { flex: 1; }
 .cast[aria-pressed="true"] { color: var(--on); }
-.full .cast[aria-pressed="true"] { background: #fff; color: #15181f; }
+.mini .cast[aria-pressed="true"], .full .cast[aria-pressed="true"] { background: #fff; color: #15181f; }
 .help { margin-top: 20px; font-size: 16px; text-align: center; }
 .about { padding: 32px 4px 0; color: var(--soft); font-size: 16px; }
 
@@ -140,6 +146,7 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .tv button:focus { outline: none; box-shadow: 0 0 0 4px var(--ink); }
 .tv .full button:focus { box-shadow: 0 0 0 4px var(--c), 0 0 0 8px #fff; }
 .tv .mini { bottom: 20px; }
+.tv .mini button:focus { box-shadow: 0 0 0 3px var(--c), 0 0 0 7px #fff; }
 .tv .full-in { padding: 20px 24px 28px; }
 .tv .freq { font-size: 130px; min-height: 104px; }
 .tv .full-words { padding: 12px 0 4px; min-height: 0; }

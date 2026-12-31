@@ -11,6 +11,8 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 - The row and mini player show "Connecting…" at once, then "Playing" when sound starts.
 - While connecting, a ring turns on the stop button in the mini and full players. The button still works. Reconnecting shows words only.
 - Rows and buttons show a light tint as soon as they are pressed; the round play/stop button also shrinks slightly.
+- The mini player takes the station's colour, and stations scrolling behind it fade out.
+- Light and dark mode follow the device's setting. There is no switch in the app.
 - Small bars beside "Playing" mark the current station. They move for under 5 seconds, then rest. They do not follow the sound.
 - The full player slides up from the mini player and back down.
 - A heart pops when a station is added to Favourites, then the station moves to that section.

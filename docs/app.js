@@ -187,7 +187,7 @@
     var label = (busy ? 'Stop ' : (view === 'failed' ? 'Try again: ' : 'Play ')) + current.name;
     $('mini').hidden = false;
     $('mini').className = 'mini ' + view;
-    $('miniTile').style.setProperty('--c', c);
+    $('mini').style.setProperty('--c', c);
     text($('miniTile'), freq(current));
     text($('miniName'), current.name);
     if (view === 'playing') { writeLine($('miniSub'), onTv() ? 'On ' + deviceName() : '', current); } else { writeLine($('miniSub'), WORDS[view], null); }

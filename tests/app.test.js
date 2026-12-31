@@ -115,6 +115,18 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       await heart.click(); assert.equal(await p.locator('.heart.pop').count(), 0);
       assert.match(await p.locator('.group').first().textContent(), /Favourites/); assert.deepEqual(p.errors, []);
     },
+    async 'the bottom bar takes the station colour in light and dark mode'() {
+      const p = await open(390); const seen = [];
+      for (const scheme of ['light', 'dark']) for (const n of ['CLASS 95', 'MONEY FM 89.3']) {
+        await p.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        if (!(await p.locator('#miniName').textContent()).includes(n)) await row(p, n).click();
+        await says(p, '#miniName', n);
+        const [bar, tile, page] = await p.evaluate(x => [getComputedStyle(document.getElementById('mini'), '::after').backgroundColor,
+          getComputedStyle([...document.querySelectorAll('.station')].find(b => b.textContent.includes(x)).querySelector('.tile')).backgroundColor, getComputedStyle(document.body).backgroundColor], n);
+        assert.equal(bar, tile); seen.push(scheme + page);
+      }
+      assert.equal(new Set(seen).size, 2, 'the page follows the device light or dark setting');
+    },
     async 'a broken station explains itself and others still play'() {
       const p = await open(390);
       await row(p, 'GOLD 905').click(); await says(p, '#miniSub', "Can't play");
