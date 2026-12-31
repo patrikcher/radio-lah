@@ -3,7 +3,7 @@ const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const fakeCast = require('./fake-cast');
 const root = path.join(__dirname, '..', 'docs');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const n = 480000, wav = Buffer.alloc(44 + n, 128);
 wav.write('RIFF', 0); wav.writeUInt32LE(36 + n, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
 wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(n, 40);
@@ -104,6 +104,18 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     async 'without TV support the app explains what to do'() {
       const p = await open(390); await row(p, 'CLASS 95').click(); await p.click('#open');
       assert(await p.locator('#fullCast').isHidden()); await says(p, '#tvHelp', 'open Radio Lah in Chrome');
+    },
+    async 'Chrome accepts the app as installable'() {
+      const p = await open(390);
+      const cdp = await p.context().newCDPSession(p);
+      const manifest = await cdp.send('Page.getAppManifest');
+      assert.deepEqual(manifest.errors, []); assert.equal(JSON.parse(manifest.data).name, 'Radio Lah');
+      for (const icon of JSON.parse(manifest.data).icons) {
+        const png = fs.readFileSync(path.join(root, icon.src));
+        assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes, icon.src);
+      }
+      const found = (await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.map(e => e.errorId);
+      assert.deepEqual(found.filter(e => e !== 'in-incognito'), []);   // test windows are always incognito
     },
     async 'every station has artwork'() {
       const p = await open(390);
