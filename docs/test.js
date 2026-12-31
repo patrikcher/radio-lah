@@ -121,7 +121,7 @@
     if ('mediaSession' in navigator && window.MediaMetadata) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: station.name, artist: 'sg-radio test',
-        artwork: [{ src: new URL('icon.png', location.href).href, sizes: '512x512', type: 'image/png' }]
+        artwork: [{ src: new URL('art/' + station.mount + '.png', location.href).href, sizes: '800x800', type: 'image/png' }]
       });
     }
   }
@@ -134,7 +134,7 @@
     info.metadata = new media.GenericMediaMetadata();
     info.metadata.title = station.name;
     info.metadata.subtitle = 'sg-radio test';
-    info.metadata.images = [new chrome.cast.Image(new URL('icon.png', location.href).href)];
+    info.metadata.images = [new chrome.cast.Image(new URL('art/' + station.mount + '.png', location.href).href)];
     castContext.getCurrentSession().loadMedia(new media.LoadRequest(info)).then(
       function () { if (mine === attempt) { log('TV accepted the station'); } },
       function (code) { if (mine === attempt) { fail('Cast error: ' + code); } }
