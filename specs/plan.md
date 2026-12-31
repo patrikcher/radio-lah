@@ -11,7 +11,7 @@ Approved. Follows the [requirements](requirements.md).
 |---|---|---|---|
 | Device test page | Step 1 | ✅ Done | |
 | Play a station | Must | ✅ Done | |
-| Long listening | Must | Built | Play for 10 minutes with the phone locked |
+| Long listening | Must | ✅ Done | |
 | Cast to the TV from Android | Must | Built | Cast from the main app. The test page worked |
 | TV browser | Must | ✅ Done, using the TV Bro browser | |
 | AirPlay | Must | Built, checks deferred | Install a receiver app on the TV, then try it |
@@ -19,7 +19,7 @@ Approved. Follows the [requirements](requirements.md).
 | Current song | Should | ✅ Done | |
 | Favourites | Should | ✅ Done | |
 | Backup streams | Should | Built | Hard to trigger on purpose; automated tests cover it |
-| Lock screen controls | Should | Built | Confirmed on Android. Try play and stop on iPhone |
+| Lock screen controls | Should | ✅ Done | |
 | Install to home screen | Should | ✅ Done | |
 | Custom TV screen | Could | Built, not in use | Decide whether to register with Google Cast |
 
