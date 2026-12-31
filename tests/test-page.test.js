@@ -52,9 +52,9 @@ const fakeCast = require('./fake-cast');
   const localSrc = p => p.evaluate(() => document.getElementById('audio').getAttribute('src'));
 
   const tests = {
-    async 'lists 17 stations and plays, switches and stops'() {
+    async 'lists 18 stations and plays, switches and stops'() {
       const p = await open();
-      assert.equal(await p.locator('#stations button').count(), 17);
+      assert.equal(await p.locator('#stations button').count(), 18);
       await tap(p, 'CLASS 95'); await status(p, 'Playing CLASS 95');
       await p.waitForFunction(() => document.getElementById('song').textContent.includes('Test Song'));
       await tap(p, 'YES 933'); await status(p, 'Playing YES 933');

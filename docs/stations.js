@@ -9,6 +9,7 @@ var STATIONS = [
   { name: 'Kiss92', mount: 'KISS_92', fm: 92.0, about: 'Pop hits from the 2000s to now', language: 'English' },
   { name: 'ONE FM 91.3', mount: 'ONE_FM_913', fm: 91.3, about: 'Hits from the 80s to now', language: 'English' },
   { name: 'MONEY FM 89.3', mount: 'MONEY_893', fm: 89.3, about: 'Business and finance', language: 'English' },
+  { name: 'Power 98', mount: 'POWER98_LOVESONGS', fm: 98.0, about: 'Love songs, online only', language: 'English' },
   { name: 'YES 933', mount: 'YES933', fm: 93.3, about: 'Mandopop and K-pop hits', language: 'Chinese' },
   { name: 'LOVE 972', mount: 'LOVE972FM', fm: 97.2, about: 'Mandarin pop', language: 'Chinese' },
   { name: 'CAPITAL 958', mount: 'CAPITAL958FM', fm: 95.8, about: 'Mandarin classic hits and talk', language: 'Chinese' },

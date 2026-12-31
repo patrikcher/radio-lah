@@ -30,7 +30,9 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 - **TV browser:** the app opens in a browser on the TV. Every action works with the remote's arrow and OK buttons, the focused item is obvious, and text is readable from the sofa.
 - **AirPlay:** where Safari finds an AirPlay device, an AirPlay button sends the station to it. This relies on a separate receiver app or box on the TV.
 
-## Should have
+## Should have (completed)
+
+Built and passing automated tests. Real-device checks are listed in [plan.md](plan.md).
 
 5. **Current song:** show song and artist in the app when the station provides them. Otherwise show the station description. Clear old details when changing station.
 6. **Favourites:** a heart on each station; favourites appear first and are remembered on that device.
@@ -40,7 +42,7 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 
 ## Could have
 
-Sleep timer, recently played stations and songs, search, language and genre filters, show schedule, custom TV screen with the current song (built; needs Google Cast registration), separate TV app if the TV browser is not good enough.
+Sleep timer, recently played stations and songs, search, language and genre filters, show schedule, custom TV screen with the current song (completed, not in use; needs Google Cast registration), separate TV app if the TV browser is not good enough.
 
 ## Won't have for now
 
@@ -50,40 +52,42 @@ Next song, alarm clock, rewind, recording, accounts, syncing across devices.
 
 | Language | Stations |
 |---|---|
-| English | CLASS 95, GOLD 905, 987, CNA938, SYMPHONY 924, Kiss92, ONE FM 91.3, MONEY FM 89.3 |
+| English | CLASS 95, GOLD 905, 987, CNA938, SYMPHONY 924, Kiss92, ONE FM 91.3, MONEY FM 89.3, Power 98 (online only) |
 | Chinese | YES 933, LOVE 972, CAPITAL 958, UFM100.3, 96.3 Hao FM, 88.3JIA (Chinese and English) |
 | Malay | RIA 897, WARNA 942 |
 | Tamil | OLI 968 |
 
-All 17 appear in the public Radio Browser directory. Each must be checked by listening before release.
+All 18 appear in the public Radio Browser directory. Each must be checked by listening before release.
 
 ## Quality checks
 
 - Works at 320 px wide and on desktop, in light and dark mode.
 - Every action works by keyboard and is announced clearly by a screen reader.
 - The station list is usable within 2 seconds on a typical 4G connection.
-- All 17 stations play for 10 minutes without stopping on a home network.
+- All 18 stations play for 10 minutes without stopping on a home network.
 - Casting, AirPlay and the TV browser are each tested on the household TV (Sony KD-49X8500F).
 
 ## Known facts and risks
 
 | Item | Status |
 |---|---|
-| Stream addresses | All 17 stations redirect to an HTTPS address in both AAC and MP3. LOVE 972 played on an iPhone and the TV; the others are not yet heard |
+| Stream addresses | All 18 stations redirect to an HTTPS address in both AAC and MP3. LOVE 972 played on an iPhone and the TV; the others are not yet heard |
 | Song details | Read successfully in Safari for LOVE 972, including when the song ends |
 | Casting | Works from Chrome on Android to the household TV, using the test page and LOVE 972. Long listening not yet reported |
 | iPhone and iPad | Web casting is not supported in iOS browsers. Uses AirPlay or the TV browser instead |
 | AirPlay on the TV | Not built in. Third-party receiver apps are unofficial and may be unreliable |
-| TV browser | Not yet tested. The TV is a 2018 model, so its browser may be old |
+| TV browser | Layout and arrow keys checked in a 2018 version of Chrome with simulated sound. Not yet tested on the TV |
 | Stream changes | Addresses are not an official public service and may change or be restricted |
 | Station descriptions | Checked in December 2026 against Wikipedia and radio directories through web search, not the stations' own sites |
 | 88.3JIA | Reported to have left FM on 30 October 2025. Still streams online |
+| Broadcasters' terms | Not found or read. The app stays personal: no ads, income or promotion; hidden from search engines; a "not affiliated" note in the app; a station is removed if its broadcaster objects; ask permission before any public launch |
+| Other companies | The stream provider sees each device's internet address. Google does too where casting could work, but is not contacted from iPhone, iPad or Safari |
 | Logos | Broadcasters' trademarks, so not used |
 
 ## Decisions
 
 - Casting from Android uses Google Cast in Chrome.
-- The 17-station list is confirmed.
+- The original 17-station list is confirmed. Power 98 was added in December 2026 after its omission was noticed.
 - Stations use their FM frequency on a coloured tile, not logos. The full player fills the screen with the same colour.
 - The TV is reached by Google Cast, AirPlay through a receiver app, or the TV's browser.
 

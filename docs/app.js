@@ -32,6 +32,15 @@
   var remote = null;               // what the TV is doing
   var controller = null;
 
+  // In a TV's own browser, enlarge the page so it reads from the sofa. Add ?tv=1 to force it.
+  var onTvBrowser = /BRAVIA|Android ?TV|SMART-?TV|GoogleTV|AFT[A-Z]/i.test(navigator.userAgent) || /[?&]tv=1/.test(location.search);
+  function fitTv() { document.body.style.zoom = Math.max(1, window.innerWidth / 960); }
+  if (onTvBrowser) {
+    document.documentElement.className = 'tv';
+    fitTv();
+    window.addEventListener('resize', fitTv);
+  }
+
   function freq(station) { return station.fm.toFixed(1); }
 
   function readFavourites() {
@@ -350,7 +359,7 @@
   function onTv() { return isCasting() || isAirPlaying(); }
   function deviceName() {
     var session = isCasting() && castContext.getCurrentSession();
-    return session ? session.getCastDevice().friendlyName : (isAirPlaying() ? 'your TV' : 'this device');
+    return session ? session.getCastDevice().friendlyName : (isAirPlaying() ? 'your TV' : (onTvBrowser ? 'this TV' : 'this device'));
   }
   function artUrl(s) { return new URL('art/' + s.mount + '.png', location.href).href; }
 
@@ -452,7 +461,9 @@
     render();
   }
   window.__onGCastApiAvailable = function (available) { if (available) { setUpCast(); } };
+  // Google Cast cannot work in iPhone, iPad or Safari browsers, so do not contact Google from them.
   (function () {
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) || window.WebKitPlaybackTargetAvailabilityEvent) { return; }
     var script = document.createElement('script');
     script.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
     document.head.appendChild(script);

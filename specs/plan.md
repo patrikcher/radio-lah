@@ -2,13 +2,17 @@
 
 Status: draft for review. Each step must meet the [requirements](requirements.md) before the next starts.
 
-1. **Device test page** (built, needs testing on real devices). Answers which TV routes work, whether AAC or MP3 is more reliable, and what song details stations send.
-2. **Decide from the results.** Update the requirements and tech stack.
-3. **Must have.** Station list, player, Cast, TV browser, AirPlay and failure messages.
-4. **Should have.** Current song, favourites, backup streams, lock screen controls, install to home screen.
-5. **Release check.** Listen to all 17 stations for 10 minutes each and repeat the TV tests.
+| Step | Status |
+|---|---|
+| 1. Device test page | Built. Casting from Android and playing on iPhone worked with LOVE 972 |
+| 2. Must have | Built. TV browser, casting from the main app and long listening still need real-device tests. AirPlay is deferred |
+| 3. Should have | Completed |
+| 4. Custom TV screen (could have) | Completed, not in use |
+| 5. Release check | To do: listen to all 18 stations for 10 minutes each and repeat the TV tests |
 
-## Step 1 checks
+Steps 3 and 4 were built before the Must haves were proven on real devices, which departs from principle 9. No more features until the device checks are done.
+
+## Device checks
 
 | Device | Do this | Pass |
 |---|---|---|

@@ -15,8 +15,8 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     s.writeHead(200, { 'content-type': types[path.extname(f)] }); s.end(fs.readFileSync(f));
   }).listen(0);
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  async function open(width, hang, cast, clock) {
-    const context = await browser.newContext({ viewport: { width, height: 800 } });
+  async function open(width, hang, cast, clock, userAgent) {
+    const context = await browser.newContext({ viewport: { width, height: width === 1920 ? 1080 : 800 }, userAgent });
     const p = await context.newPage();
     p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
     await p.route(u => u.hostname !== 'localhost', r => {
@@ -37,7 +37,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
   const tests = {
     async 'plays, opens the player, stops, and closes'() {
       const p = await open(390);
-      assert.equal(await p.locator('.station').count(), 17);
+      assert.equal(await p.locator('.station').count(), 18);
       assert(await p.locator('#mini').isHidden());
       await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
       await says(p, '#miniSub', 'Test Song');
@@ -129,7 +129,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       await p.getByRole('button', { name: 'Favourite OLI 968' }).click();
       await p.reload();
       assert.match(await p.locator('.group').first().textContent(), /Favourites.*OLI 968/);
-      assert.equal(await p.locator('.station').count(), 17);
+      assert.equal(await p.locator('.station').count(), 18);
     },
     async 'TV remote reaches every station and the player'() {
       const p = await open(1280); await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
@@ -164,7 +164,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     },
     async 'reopening the app picks up what the TV is playing'() {
       const p = await open(390, false, true);
-      await p.evaluate(() => fakeTV.resume(streamUrl(STATIONS[9], 'aac')));
+      await p.evaluate(() => fakeTV.resume(streamUrl(STATIONS.find(s => s.name === 'LOVE 972'), 'aac')));
       await says(p, '#miniSub', 'On Living Room TV'); await says(p, '#miniName', 'LOVE 972');
     },
     async 'without TV support the app explains what to do'() {
@@ -182,6 +182,19 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       }
       const found = (await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.map(e => e.errorId);
       assert.deepEqual(found.filter(e => e !== 'in-incognito'), []);   // test windows are always incognito
+    },
+    async 'iPhones never contact Google'() {
+      const p = await open(390, false, true, false, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/27.3 Mobile/15E148 Safari/604.1');
+      assert.equal(await p.evaluate(() => document.querySelectorAll('script[src*="gstatic"]').length), 0);
+      assert.equal(await p.locator('.station').count(), 18);
+    },
+    async 'a TV browser gets a large layout that fits the screen'() {
+      const p = await open(1920, false, false, false, 'Mozilla/5.0 (Linux; Android 8.0.0; BRAVIA 4K GB) AppleWebKit/537.36 Chrome/67.0 Safari/537.36');
+      await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      assert(await p.evaluate(() => document.querySelector('.tile').getBoundingClientRect().height >= 110));
+      assert(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await p.click('#open'); await says(p, '#fullState', 'Live on this TV');
+      assert(await p.evaluate(() => document.getElementById('fullToggle').getBoundingClientRect().bottom < innerHeight));
     },
     async 'every station has artwork'() {
       const p = await open(390);

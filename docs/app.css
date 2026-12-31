@@ -17,7 +17,7 @@ svg { width: 24px; height: 24px; display: block; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---- home ---- */
-#home { max-width: 1120px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px 132px; }
+#home { max-width: 1120px; margin: 0 auto; padding: 16px 16px 132px; padding-top: calc(16px + env(safe-area-inset-top)); }
 .top { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 4px 4px; }
 h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 #offline { color: var(--on); font-weight: 600; }
@@ -40,7 +40,7 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .heart[aria-pressed="true"] svg { fill: currentColor; }
 
 /* ---- mini player ---- */
-.mini { position: fixed; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; display: flex; align-items: center; padding: 8px; border-radius: 20px; background: var(--raised); box-shadow: var(--shadow); }
+.mini { position: fixed; left: 8px; right: 8px; bottom: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; display: flex; align-items: center; padding: 8px; border-radius: 20px; background: var(--raised); box-shadow: var(--shadow); }
 .mini-open { flex: 1; min-width: 0; display: flex; align-items: center; border-radius: 14px; }
 .mini .tile { width: 52px; height: 52px; border-radius: 12px; font-size: 24px; }
 .round { flex: none; width: 52px; height: 52px; margin-left: 8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ink); color: var(--bg); }
@@ -48,11 +48,11 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 
 /* ---- full player: the station's colour fills the screen ---- */
 .full { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; overflow-x: hidden; overflow-y: auto; background: var(--c); color: #fff; transition: background-color .4s; }
-.full-in { min-height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; padding: calc(12px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom)); }
+.full-in { min-height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; padding: 12px 24px 28px; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
 .full button:focus, .full input:focus { outline-color: #fff; }
 .full-top { display: flex; justify-content: space-between; margin: 0 -12px; }
 .full .icon, .full .heart[aria-pressed="true"] { color: #fff; }
-.freq { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 170px; font: 600 min(46vw, 230px)/.8 'Barlow Condensed', sans-serif; letter-spacing: -.02em; }
+.freq { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 170px; font: 600 180px/.8 'Barlow Condensed', sans-serif; font-size: min(46vw, 230px); letter-spacing: -.02em; }
 .dial { position: relative; height: 52px; margin: 0 calc(50% - 50vw); overflow: hidden; }
 .ticks { position: absolute; top: 0; left: 50%; height: 100%; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
 .ticks i { position: absolute; top: 0; width: 2px; margin-left: -1px; height: 12px; background: rgba(255,255,255,.55); }
@@ -93,3 +93,17 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .cast[aria-pressed="true"] { color: var(--on); }
 .full .cast[aria-pressed="true"] { background: #fff; color: #15181f; }
 .help { margin-top: 20px; font-size: 16px; text-align: center; }
+.about { padding: 32px 4px 0; color: var(--soft); font-size: 16px; }
+
+/* ---- opened in a TV's own browser: laid out for 960 px, then enlarged to fill the screen (see app.js) ---- */
+.tv #home { padding: 28px 44px 132px; }
+.tv .rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tv button:focus { outline: none; box-shadow: 0 0 0 4px var(--ink); }
+.tv .full button:focus { box-shadow: 0 0 0 4px var(--c), 0 0 0 8px #fff; }
+.tv .mini { bottom: 20px; }
+.tv .full-in { padding: 20px 24px 28px; }
+.tv .freq { font-size: 130px; min-height: 104px; }
+.tv .full-words { padding: 12px 0 4px; min-height: 0; }
+.tv .full-words h2 { margin-bottom: 2px; }
+.tv .state { margin-bottom: 12px; }
+.tv .volume, .tv .help { display: none; }
