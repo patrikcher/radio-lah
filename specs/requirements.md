@@ -21,7 +21,7 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 - When casting is unsupported, the app says so in plain words and everything else still works.
 
 ### 3. Handle failure
-- If no sound starts within 10 seconds, or playback drops and does not recover within 10 seconds, show: "Can't play [station] right now. Check your connection, or try another station." with a **Try again** button.
+- If no sound starts within 10 seconds, or playback drops and does not recover within 10 seconds, switch to the station's backup address. If that also fails within 10 seconds, show: "Can't play [station] right now. Check your connection, or try another station." with a **Try again** button.
 - If the device is offline, say that instead.
 - One failed station does not affect the others.
 
@@ -33,7 +33,7 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 
 5. **Current song:** show song and artist in the app when the station provides them. Otherwise show the station description. Clear old details when changing station.
 6. **Favourites:** a heart on each station; favourites appear first and are remembered on that device.
-7. **Backup streams:** try a second address before showing a failure.
+7. **Backup streams:** every station has two addresses (AAC and MP3). The app tries the other one before showing a failure, on the device and on the TV, and keeps using whichever worked.
 8. **Lock screen controls:** station name, play and stop where the device supports them.
 9. **Install to home screen** with its own icon.
 

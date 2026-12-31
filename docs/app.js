@@ -3,7 +3,8 @@
 (function () {
   'use strict';
 
-  var START_TIMEOUT = 10000;
+  var START_TIMEOUT = 10000;       // for each address
+  var SETTLED = 30000;             // after playing this long, a drop may use the backup again
   // Paste the ID from the Google Cast developer console here to use our own TV screen (tv.html).
   // While empty, the TV shows Google's standard screen.
   var CAST_APP_ID = '';
@@ -14,6 +15,10 @@
   var state = 'idle';              // idle | connecting | playing | failed
   var attempt = 0;                 // ignores late events from an earlier station
   var failTimer = null;
+  var format = 'aac';              // address in use: 'aac' or 'mp3'
+  var backupUsed = false;
+  var playingSince = 0;
+  var bestFormat = {};             // mount -> the format that last worked, until the page closes
   var songs = {};                  // mount -> { title, artist, ends }
   var rows = [];
   var favourites = readFavourites();
@@ -178,25 +183,48 @@
   }
   function silence() { audio.pause(); audio.removeAttribute('src'); audio.load(); }
   function fail() { attempt++; clearTimeout(failTimer); silence(); setState('failed'); }
+
+  // Each station has two addresses. Try the other one before giving up.
+  function streamFailed() {
+    if (state === 'playing' && Date.now() - playingSince > SETTLED) { backupUsed = false; }
+    if (backupUsed || navigator.onLine === false) { fail(); return; }
+    backupUsed = true;
+    format = format === 'aac' ? 'mp3' : 'aac';
+    start();
+  }
+  function nowPlaying() {
+    clearTimeout(failTimer);
+    if (state !== 'playing') { playingSince = Date.now(); }
+    bestFormat[current.mount] = format;
+    setState('playing');
+  }
   function armTimeout() {
     var mine = attempt;
     clearTimeout(failTimer);
-    failTimer = setTimeout(function () { if (mine === attempt && state === 'connecting') { fail(); } }, START_TIMEOUT);
+    failTimer = setTimeout(function () { if (mine === attempt && state === 'connecting') { streamFailed(); } }, START_TIMEOUT);
   }
   function play(s) {
-    var mine = ++attempt;
     current = s;
+    format = bestFormat[s.mount] || 'aac';
+    backupUsed = false;
     state = 'idle';
+    start();
+    loadSong(s);
+  }
+  function start() {
+    var mine = ++attempt;
     setState('connecting');
     armTimeout();
-    if (isCasting()) {
-      playOnTv(s, mine);
-    } else {
-      audio.src = streamUrl(s, 'aac');
-      var promise = audio.play();
-      if (promise && promise.catch) { promise.catch(function () { if (mine === attempt) { fail(); } }); }
+    if (isCasting()) { playOnTv(current, mine); return; }
+    audio.src = streamUrl(current, format);
+    var promise = audio.play();
+    if (promise && promise.catch) {
+      promise.catch(function (e) {
+        if (mine !== attempt) { return; }
+        // The browser wants a tap first, so another address would not help.
+        if (e.name === 'NotAllowedError') { fail(); } else { streamFailed(); }
+      });
     }
-    loadSong(s);
   }
   function stop() {
     attempt++;
@@ -208,15 +236,15 @@
   function toggle() { if (state === 'playing' || state === 'connecting') { stop(); } else { play(current); } }
 
   audio.addEventListener('playing', function () {
-    if (state === 'connecting' && !isCasting()) { clearTimeout(failTimer); setState('playing'); }
+    if (state === 'connecting' && !isCasting()) { nowPlaying(); }
   });
   audio.addEventListener('waiting', function () {
     if (state === 'playing' && !isCasting()) { setState('connecting'); armTimeout(); }
   });
   audio.addEventListener('error', function () {
-    if (audio.getAttribute('src') && (state === 'connecting' || state === 'playing')) { fail(); }
+    if (audio.getAttribute('src') && (state === 'connecting' || state === 'playing')) { streamFailed(); }
   });
-  audio.addEventListener('ended', function () { if (state === 'playing' && !isCasting()) { fail(); } });
+  audio.addEventListener('ended', function () { if (state === 'playing' && !isCasting()) { streamFailed(); } });
   audio.addEventListener('pause', function () {
     if (audio.getAttribute('src') && !audio.ended && state === 'playing') { stop(); }
   });
@@ -315,14 +343,14 @@
 
   function playOnTv(s, mine) {
     var media = chrome.cast.media;
-    var info = new media.MediaInfo(streamUrl(s, 'aac'), 'audio/aac');
+    var info = new media.MediaInfo(streamUrl(s, format), format === 'mp3' ? 'audio/mpeg' : 'audio/aac');
     info.streamType = media.StreamType.LIVE;
     info.metadata = new media.GenericMediaMetadata();
     info.metadata.title = s.name;
     info.metadata.subtitle = s.about;
     info.metadata.images = [new chrome.cast.Image(artUrl(s))];
     castContext.getCurrentSession().loadMedia(new media.LoadRequest(info))
-      .catch(function () { if (mine === attempt) { fail(); } });
+      .catch(function () { if (mine === attempt) { streamFailed(); } });
   }
 
   // Bring the app in line with whatever the TV is doing.
@@ -336,13 +364,16 @@
       if (state === 'connecting' && station && station !== current) { return; }
       if (station && !current) { current = station; loadSong(station); }
       if (!current) { return; }
-      clearTimeout(failTimer);
-      setState('playing');
+      if (station) { format = remote.mediaInfo.contentId === streamUrl(station, 'mp3') ? 'mp3' : 'aac'; }
+      nowPlaying();
     } else if (s === S.BUFFERING && state === 'playing') {
       setState('connecting');
       armTimeout();
     } else if ((!s || s === S.IDLE) && state === 'playing') {
-      attempt++;
+      var session = castContext.getCurrentSession();
+      var media = session && session.getMediaSession && session.getMediaSession();
+      if (media && media.idleReason === chrome.cast.media.IdleReason.ERROR) { streamFailed(); return; }
+      attempt++;                                       // stopped with the TV remote or another phone
       setState('idle');
     }
   }

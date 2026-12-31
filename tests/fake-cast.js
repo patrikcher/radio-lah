@@ -11,8 +11,8 @@ module.exports = `(() => {
   ctx.getCurrentSession = () => session;
   ctx.endCurrentSession = () => T.end();
   ctx.requestSession = async () => {
-    session = { getCastDevice: () => ({ friendlyName: 'Living Room TV' }),
-      loadMedia: async r => { T.loads.push(r.media); rp.mediaInfo = r.media; if (T.failNext) { T.failNext = false; throw 'load_failed'; } setTimeout(() => T.state('PLAYING'), 50); } };
+    session = { getCastDevice: () => ({ friendlyName: 'Living Room TV' }), getMediaSession: () => ({ idleReason: T.idleReason }),
+      loadMedia: async r => { T.loads.push(r.media); rp.mediaInfo = r.media; if (T.failNext > 0) { T.failNext--; throw 'load_failed'; } setTimeout(() => T.state('PLAYING'), 50); } };
     rp.isConnected = true; ctx.emit('ss', { sessionState: 'SESSION_STARTED' });
   };
   window.cast = { framework: {
@@ -24,7 +24,7 @@ module.exports = `(() => {
     RemotePlayerController: function () { return Object.assign(ctl, { stop: () => T.state('IDLE'), setVolumeLevel: () => { T.volume = rp.volumeLevel; } }); } } };
   window.chrome = window.chrome || {};
   chrome.cast = { AutoJoinPolicy: { ORIGIN_SCOPED: 'origin_scoped' }, Image: function (u) { this.url = u; },
-    media: { DEFAULT_MEDIA_RECEIVER_APP_ID: 'CC1AD845', StreamType: { LIVE: 'LIVE' },
+    media: { DEFAULT_MEDIA_RECEIVER_APP_ID: 'CC1AD845', StreamType: { LIVE: 'LIVE' }, IdleReason: { ERROR: 'ERROR' },
       PlayerState: { PLAYING: 'PLAYING', BUFFERING: 'BUFFERING', IDLE: 'IDLE' },
       MediaInfo: function (id, t) { this.contentId = id; this.contentType = t; },
       GenericMediaMetadata: function () {}, LoadRequest: function (m) { this.media = m; } } };

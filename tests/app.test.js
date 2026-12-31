@@ -22,7 +22,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     await p.route(u => u.hostname !== 'localhost', r => {
       const u = r.request().url();
       if (u.includes('cast_sender')) return cast ? r.fulfill({ contentType: 'text/javascript', body: fakeCast }) : r.abort();
-      if (u.includes('redirect')) return hang ? undefined : u.includes('GOLD905') ? r.fulfill({ status: 404 }) : r.fulfill({ contentType: 'audio/wav', body: wav });
+      if (u.includes('redirect')) { p.asked = (p.asked || []).concat(u.split('/').pop()); return hang ? undefined : /GOLD905|KISS_92AAC/.test(u) ? r.fulfill({ status: 404 }) : r.fulfill({ contentType: 'audio/wav', body: wav }); }
       const start = u.includes('YES933') ? Date.now() - 9e6 : Date.now() - 1000;   // YES 933 has a stale song
       return r.fulfill({ contentType: 'text/xml', headers: { 'access-control-allow-origin': '*' }, body:
         `<l><i><property name="cue_title">Test Song</property><property name="cue_time_start">${start}</property><property name="cue_time_duration">200000</property></i></l>` });
@@ -54,9 +54,40 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       await p.click('#open'); await says(p, '#fullState', "Can't play GOLD 905 right now");
       await p.click('#close'); await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
     },
-    async 'a silent station fails after 10 seconds'() {
+    async 'a silent station tries both addresses, then fails'() {
       const p = await open(390, true); await row(p, 'CLASS 95').click();
-      await says(p, '#miniSub', 'Connecting'); await says(p, '#miniSub', "Can't play", 12000);
+      await says(p, '#miniSub', 'Connecting'); await says(p, '#miniSub', "Can't play", 22000);
+      assert.deepEqual(p.asked, ['CLASS95AAC.aac', 'CLASS95.mp3']);
+    },
+    async 'switches to the backup address and remembers it'() {
+      const p = await open(390);
+      await row(p, 'Kiss92').click(); await says(p, '.rowline.current', 'Playing');
+      assert.deepEqual(p.asked, ['KISS_92AAC.aac', 'KISS_92.mp3']);
+      await p.click('#miniToggle'); await says(p, '#miniSub', 'Stopped');
+      await p.click('#miniToggle'); await says(p, '.rowline.current', 'Playing');
+      assert.equal(p.asked[2], 'KISS_92.mp3');
+    },
+    async 'a stream that ends midway carries on from the backup, without looping'() {
+      const p = await open(390);
+      const src = () => p.evaluate(() => document.getElementById('audio').src.split('/').pop());
+      const end = () => p.evaluate(() => document.getElementById('audio').dispatchEvent(new Event('ended')));
+      await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      await end(); await says(p, '.rowline.current', 'Playing'); assert.equal(await src(), 'CLASS95.mp3');
+      await end(); await says(p, '#miniSub', "Can't play");
+    },
+    async 'offline fails at once with the right message'() {
+      const p = await open(390); await p.context().setOffline(true);
+      await row(p, 'GOLD 905').click(); await says(p, '#miniSub', "Can't play");
+      await p.click('#open'); await says(p, '#fullState', "You're offline"); assert((p.asked || []).length <= 1);
+    },
+    async 'the TV also uses the backup address'() {
+      const p = await open(390, false, true); await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      await p.evaluate(() => { fakeTV.failNext = 1; }); await p.click('#miniCast'); await says(p, '#miniSub', 'On Living Room TV');
+      assert.deepEqual(await p.evaluate(() => fakeTV.loads.map(m => m.contentType)), ['audio/aac', 'audio/mpeg']);
+      await p.evaluate(() => { fakeTV.idleReason = 'CANCELLED'; fakeTV.state('IDLE'); }); await says(p, '#miniSub', 'Stopped');
+      await p.click('#miniToggle'); await says(p, '#miniSub', 'On Living Room TV');
+      await p.evaluate(() => { fakeTV.idleReason = 'ERROR'; fakeTV.state('IDLE'); }); await says(p, '#miniSub', 'On Living Room TV');
+      assert.equal(await p.evaluate(() => fakeTV.loads.length), 4);
     },
     async 'favourites move to the top and are remembered'() {
       const p = await open(390);
@@ -89,7 +120,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       await row(p, 'YES 933').click(); await says(p, '.rowline.current', 'YES 933'); await says(p, '.rowline.current', 'Playing');
       await p.click('#open'); await says(p, '#fullState', 'Live on Living Room TV');
       await p.locator('#volume').fill('0.3'); assert.equal(await p.evaluate(() => fakeTV.volume), 0.3);
-      await p.evaluate(() => { fakeTV.failNext = true; });
+      await p.evaluate(() => { fakeTV.failNext = 2; });
       await p.click('#fullToggle'); await says(p, '#fullState', 'Stopped');
       await p.click('#fullToggle'); await says(p, '#fullState', "Can't play YES 933");
       await p.click('#fullToggle'); await says(p, '#fullState', 'Live on Living Room TV');
