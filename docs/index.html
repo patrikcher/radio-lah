@@ -2,46 +2,86 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>sg-radio test page</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
+<title>sg-radio</title>
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="test.css?v=0daa200c">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css?v=52cb115b">
 </head>
 <body>
-<main>
-  <h1>sg-radio test page</h1>
-  <p class="intro">Pick a station, then try sending it to the TV. Leave it playing for 10 minutes, then copy the results.</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6L19 12z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-4.9M17.5 3v4.5H13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.500 15.400 12 20 12 20z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cast" viewBox="0 0 24 24"><path d="M3 8V6.500A1.500 1.500 0 0 1 4.500 5h15A1.500 1.500 0 0 1 21 6.500v11a1.500 1.500 0 0 1-1.500 1.500H14M3 12a7 7 0 0 1 7 7M3 15.500A3.500 3.500 0 0 1 6.500 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="3.600" cy="18.600" r="1.200" fill="currentColor"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
 
-  <section class="player" aria-label="Player">
-    <p id="status" class="status" role="status">Choose a station to start.</p>
-    <p class="detail">Sound from: <strong id="output">This device</strong></p>
-    <p class="detail">Played without stopping: <strong id="timer">0:00</strong></p>
-    <p class="detail">Song details: <span id="song">None yet</span></p>
-    <div class="row">
-      <button type="button" id="toggle" disabled>Play</button>
-      <button type="button" id="quieter">Volume −</button>
-      <button type="button" id="louder">Volume +</button>
-      <button type="button" id="format">Format: AAC</button>
+<div id="home">
+  <header class="top"><h1>sg-radio</h1><p id="offline" role="status"></p></header>
+  <main id="list"></main>
+</div>
+
+<section id="mini" class="mini" aria-label="Player" hidden>
+  <button type="button" id="open" class="mini-open">
+    <span class="tile" id="miniTile" aria-hidden="true"></span>
+    <span class="words"><span class="name" id="miniName"></span><span class="sub" id="miniSub"></span></span>
+    <span class="sr">Open player</span>
+  </button>
+  <button type="button" id="miniCast" class="icon cast" hidden><svg aria-hidden="true"><use href="#i-cast"/></svg></button>
+  <button type="button" id="miniToggle" class="round"></button>
+</section>
+
+<section id="full" class="full" role="dialog" aria-modal="true" aria-labelledby="fullName" hidden>
+  <div class="full-in">
+    <div class="full-top">
+      <button type="button" id="close" class="icon" aria-label="Close player"><svg><use href="#i-down"/></svg></button>
+      <span class="gap"></span>
+      <button type="button" id="fullCast" class="icon cast" hidden><svg aria-hidden="true"><use href="#i-cast"/></svg></button>
+      <button type="button" id="fullHeart" class="icon heart"><svg><use href="#i-heart"/></svg></button>
     </div>
-    <div class="row">
-      <button type="button" id="cast" disabled>Cast to TV</button>
-      <button type="button" id="airplay" disabled>AirPlay to TV</button>
+    <p class="freq" id="freq" aria-hidden="true"></p>
+    <div class="dial" aria-hidden="true"><div class="ticks" id="ticks"></div><div class="needle" id="needle"></div></div>
+    <div class="full-words">
+      <h2 id="fullName"></h2>
+      <p id="fullSong" class="song"></p>
+      <p id="fullArtist" class="artist"></p>
     </div>
-    <p class="detail" id="castNote">Google Cast: checking…</p>
-    <p class="detail" id="airplayNote">AirPlay: checking…</p>
-  </section>
+    <div class="full-controls">
+      <p id="fullState" class="state"></p>
+      <button type="button" id="fullToggle" class="round big"></button>
+      <label class="volume" id="volumeWrap">Volume <input type="range" id="volume" min="0" max="1" step="0.05" value="1"></label>
+      <p id="tvHelp" class="help" hidden></p>
+    </div>
+  </div>
+</section>
 
-  <section id="stations" aria-label="Stations"></section>
-
-  <section>
-    <h2>Results</h2>
-    <button type="button" id="copy">Copy results</button>
-    <p id="copyNote" class="detail" role="status"></p>
-    <pre id="log" tabindex="0" aria-label="Test log"></pre>
-  </section>
-</main>
+<p id="say" class="sr" role="status"></p>
 <audio id="audio" preload="none" x-webkit-airplay="allow"></audio>
-<script src="stations.js?v=77f997c1"></script>
-<script src="test.js?v=eb3307fe"></script>
+<script>
+// Runs before everything else, so a failure in any other file still shows a message.
+(function () {
+  var reason = '';
+  function check() {
+    var list = document.getElementById('list');
+    if (list.children.length) { return; }
+    list.innerHTML = '<p class="broken">The station list didn\'t load.</p><button type="button" class="reload">Reload</button><p class="reason"></p>';
+    list.querySelector('.reason').textContent = reason;
+    list.querySelector('button').onclick = function () { location.replace(location.pathname + '?r=' + Date.now()); };
+  }
+  window.addEventListener('error', function (e) {
+    var file = e.target && (e.target.src || e.target.href);
+    reason = reason || (e.message ? e.message + ' (line ' + e.lineno + ')' : 'Could not load ' + file);
+    setTimeout(check, 0);
+  }, true);
+  setTimeout(check, 8000);
+})();
+</script>
+<script src="stations.js?v=a2eaaeb7"></script>
+<script src="app.js?v=637e3702"></script>
 </body>
 </html>

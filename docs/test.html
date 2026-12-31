@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sg-radio test page</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="test.css?v=0daa200c">
+</head>
+<body>
+<main>
+  <h1>sg-radio test page</h1>
+  <p class="intro">Pick a station, then try sending it to the TV. Leave it playing for 10 minutes, then copy the results.</p>
+
+  <section class="player" aria-label="Player">
+    <p id="status" class="status" role="status">Choose a station to start.</p>
+    <p class="detail">Sound from: <strong id="output">This device</strong></p>
+    <p class="detail">Played without stopping: <strong id="timer">0:00</strong></p>
+    <p class="detail">Song details: <span id="song">None yet</span></p>
+    <div class="row">
+      <button type="button" id="toggle" disabled>Play</button>
+      <button type="button" id="quieter">Volume −</button>
+      <button type="button" id="louder">Volume +</button>
+      <button type="button" id="format">Format: AAC</button>
+    </div>
+    <div class="row">
+      <button type="button" id="cast" disabled>Cast to TV</button>
+      <button type="button" id="airplay" disabled>AirPlay to TV</button>
+    </div>
+    <p class="detail" id="castNote">Google Cast: checking…</p>
+    <p class="detail" id="airplayNote">AirPlay: checking…</p>
+  </section>
+
+  <section id="stations" aria-label="Stations"></section>
+
+  <section>
+    <h2>Results</h2>
+    <button type="button" id="copy">Copy results</button>
+    <p id="copyNote" class="detail" role="status"></p>
+    <pre id="log" tabindex="0" aria-label="Test log"></pre>
+  </section>
+</main>
+<audio id="audio" preload="none" x-webkit-airplay="allow"></audio>
+<script src="stations.js?v=a2eaaeb7"></script>
+<script src="test.js?v=eb3307fe"></script>
+</body>
+</html>

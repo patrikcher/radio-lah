@@ -5,7 +5,7 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 ## Must have
 
 ### 1. Play a station
-- The home screen lists the stations below under language headings, with coloured initials, name and short description.
+- The home screen lists the stations below under language headings, with its FM frequency on a coloured tile, name and short description.
 - One tap plays a station. Choosing another stops the first; two never play together.
 - The row and mini player show "Connecting…" at once, then "Playing" when sound starts.
 - Stop ends playback. Play rejoins the live broadcast.
@@ -14,7 +14,7 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 ### 2. Cast to a TV
 - When the browser supports casting, a cast button appears in the mini and full players.
 - Casting moves the current station to the TV and silences the phone or computer.
-- The TV shows the station name and its initials artwork.
+- The TV shows the station name and its frequency artwork.
 - While casting, the app names the TV and controls its station, stop and volume.
 - Locking the phone does not stop the TV.
 - Disconnecting never makes the phone or computer start playing by itself.
@@ -39,7 +39,7 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 
 ## Could have
 
-Sleep timer, recently played stations and songs, search, language and genre filters, current song on the TV, show schedule, custom TV screen, separate TV app if the TV browser is not good enough.
+Sleep timer, recently played stations and songs, search, language and genre filters, show schedule, custom TV screen with the current song (built; needs Google Cast registration), separate TV app if the TV browser is not good enough.
 
 ## Won't have for now
 
@@ -68,9 +68,9 @@ All 17 appear in the public Radio Browser directory. Each must be checked by lis
 
 | Item | Status |
 |---|---|
-| Stream addresses | All 17 stations redirect to an HTTPS address in both AAC and MP3. Audio not yet heard |
-| Song details | All 12 stations checked advertise a song information feed. Contents not yet read |
-| Casting | Not yet tested. Biggest unknown; tested first, using the test page |
+| Stream addresses | All 17 stations redirect to an HTTPS address in both AAC and MP3. LOVE 972 played on an iPhone and the TV; the others are not yet heard |
+| Song details | Read successfully in Safari for LOVE 972, including when the song ends |
+| Casting | Works from Chrome on Android to the household TV, using the test page and LOVE 972. Long listening not yet reported |
 | iPhone and iPad | Web casting is not supported in iOS browsers. Uses AirPlay or the TV browser instead |
 | AirPlay on the TV | Not built in. Third-party receiver apps are unofficial and may be unreliable |
 | TV browser | Not yet tested. The TV is a 2018 model, so its browser may be old |
@@ -81,9 +81,9 @@ All 17 appear in the public Radio Browser directory. Each must be checked by lis
 
 - Casting from Android uses Google Cast in Chrome.
 - The 17-station list is confirmed.
-- Stations use coloured initials, not logos.
+- Stations use their FM frequency on a coloured tile, not logos. The full player fills the screen with the same colour.
 - The TV is reached by Google Cast, AirPlay through a receiver app, or the TV's browser.
 
 ## Open questions
 
-1. Which TV routes work reliably? To be answered with the [test page](../docs/index.html).
+1. Which TV routes work reliably? To be answered with the [test page](../docs/test.html).

@@ -1,6 +1,7 @@
 // Run with: node tests/app.test.js   (needs Playwright). Streams and song details are simulated.
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const fakeCast = require('./fake-cast');
 const root = path.join(__dirname, '..', 'docs');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
 const n = 480000, wav = Buffer.alloc(44 + n, 128);
@@ -14,18 +15,19 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     s.writeHead(200, { 'content-type': types[path.extname(f)] }); s.end(fs.readFileSync(f));
   }).listen(0);
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  async function open(width, hang) {
+  async function open(width, hang, cast) {
     const context = await browser.newContext({ viewport: { width, height: 800 } });
     const p = await context.newPage();
     p.errors = []; p.on('pageerror', e => p.errors.push(e.message));
     await p.route(u => u.hostname !== 'localhost', r => {
       const u = r.request().url();
+      if (u.includes('cast_sender')) return cast ? r.fulfill({ contentType: 'text/javascript', body: fakeCast }) : r.abort();
       if (u.includes('redirect')) return hang ? undefined : u.includes('GOLD905') ? r.fulfill({ status: 404 }) : r.fulfill({ contentType: 'audio/wav', body: wav });
       const start = u.includes('YES933') ? Date.now() - 9e6 : Date.now() - 1000;   // YES 933 has a stale song
       return r.fulfill({ contentType: 'text/xml', headers: { 'access-control-allow-origin': '*' }, body:
         `<l><i><property name="cue_title">Test Song</property><property name="cue_time_start">${start}</property><property name="cue_time_duration">200000</property></i></l>` });
     });
-    await p.goto(`http://localhost:${server.address().port}/preview.html`);
+    await p.goto(`http://localhost:${server.address().port}/index.html`);
     return p;
   }
   const row = (p, name) => p.locator('.station', { hasText: name });
@@ -74,6 +76,38 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       assert.deepEqual(all.filter(k => !seen.has(k)), []);
       await p.keyboard.press('ArrowUp');
       assert(await p.evaluate(() => !!document.activeElement.getAttribute('data-key')), 'up returns to the list');
+    },
+    async 'casts to the TV, controls it, and never restarts on the phone'() {
+      const p = await open(390, false, true);
+      const local = () => p.evaluate(() => document.getElementById('audio').getAttribute('src'));
+      await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      await p.click('#miniCast'); await says(p, '#miniSub', 'On Living Room TV');
+      assert.equal(await local(), null);
+      const m = await p.evaluate(() => fakeTV.loads[0]);
+      assert.equal(m.metadata.title, 'CLASS 95'); assert.match(m.metadata.images[0].url, /art\/CLASS95\.png$/);
+      const file = path.join(root, new URL(m.metadata.images[0].url).pathname); assert(fs.existsSync(file), 'artwork exists');
+      await row(p, 'YES 933').click(); await says(p, '.rowline.current', 'YES 933'); await says(p, '.rowline.current', 'Playing');
+      await p.click('#open'); await says(p, '#fullState', 'Live on Living Room TV');
+      await p.locator('#volume').fill('0.3'); assert.equal(await p.evaluate(() => fakeTV.volume), 0.3);
+      await p.evaluate(() => { fakeTV.failNext = true; });
+      await p.click('#fullToggle'); await says(p, '#fullState', 'Stopped');
+      await p.click('#fullToggle'); await says(p, '#fullState', "Can't play YES 933");
+      await p.click('#fullToggle'); await says(p, '#fullState', 'Live on Living Room TV');
+      await p.click('#fullCast'); await says(p, '#fullState', 'Stopped');
+      assert.equal(await local(), null); assert.deepEqual(p.errors, []);
+    },
+    async 'reopening the app picks up what the TV is playing'() {
+      const p = await open(390, false, true);
+      await p.evaluate(() => fakeTV.resume(streamUrl(STATIONS[9], 'aac')));
+      await says(p, '#miniSub', 'On Living Room TV'); await says(p, '#miniName', 'LOVE 972');
+    },
+    async 'without TV support the app explains what to do'() {
+      const p = await open(390); await row(p, 'CLASS 95').click(); await p.click('#open');
+      assert(await p.locator('#fullCast').isHidden()); await says(p, '#tvHelp', 'open sg-radio in Chrome');
+    },
+    async 'every station has artwork'() {
+      const p = await open(390);
+      for (const m of await p.evaluate(() => STATIONS.map(s => s.mount))) assert(fs.existsSync(path.join(root, 'art', m + '.png')), m);
     },
     async 'no sideways scrolling at 320 px'() {
       const p = await open(320); await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');

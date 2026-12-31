@@ -24,3 +24,46 @@ function streamUrl(station, format) {
   return 'https://playerservices.streamtheworld.com/api/livestream-redirect/' +
     station.mount + (format === 'mp3' ? '.mp3' : 'AAC.aac');
 }
+
+// Colour follows the station's place on the FM dial, so neighbours look related.
+// Lightness is tuned per hue so white text stays readable.
+function stationColour(station) {
+  var hue = Math.round(205 + (station.fm - 88) / 12.5 * 190) % 360;
+  var light = hue < 75 ? 36 : (hue > 285 ? 42 : (hue > 215 ? 50 : 36));
+  return 'hsl(' + hue + ', 68%, ' + light + '%)';
+}
+
+// Finds which station an address belongs to, for example one already playing on the TV.
+function stationForUrl(url) {
+  return STATIONS.filter(function (s) { return url === streamUrl(s, 'aac') || url === streamUrl(s, 'mp3'); })[0] || null;
+}
+
+// Calls done({ title, artist, ends }) if the station says what is playing.
+// Without an end time we could not tell when a song is stale, so it is left out.
+function fetchSong(station, done) {
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', 'https://np.tritondigital.com/public/nowplaying?mountName=' + station.mount + 'AAC&numberToFetch=1&eventType=track');
+  xhr.onload = function () {
+    var p = {};
+    var nodes = xhr.responseXML ? xhr.responseXML.getElementsByTagName('property') : [];
+    for (var i = 0; i < nodes.length; i++) { p[nodes[i].getAttribute('name')] = nodes[i].textContent.trim(); }
+    var ends = Number(p.cue_time_start) + Number(p.cue_time_duration);
+    if (p.cue_title && ends) { done({ title: p.cue_title, artist: p.track_artist_name || '', ends: ends }); }
+  };
+  xhr.send();
+}
+
+// Fills an element with FM dial marks, `step` units apart per 0.1 MHz, measured from 87.0.
+function drawDial(ticks, step, unit) {
+  function mark(tag, t, text) {
+    var n = document.createElement(tag);
+    n.style.left = (t - 870) * step + unit;
+    if (text) { n.textContent = text; } else if (t % 10 === 0) { n.className = 'major'; }
+    ticks.appendChild(n);
+  }
+  for (var t = 790; t <= 1090; t += 2) {
+    mark('i', t);
+    if (t % 10 === 0) { mark('b', t, String(t / 10)); }
+  }
+}
+function dialOffset(station, step, unit) { return 'translateX(' + (-(station.fm - 87) * 10 * step) + unit + ')'; }

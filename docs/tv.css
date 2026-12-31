@@ -1,0 +1,21 @@
+@font-face { font-family: Barlow; font-weight: 400; src: url(fonts/barlow-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 600; src: url(fonts/barlow-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2'); }
+/* Sizes use vw so the screen looks the same on any TV. 5vw edges keep clear of overscan. */
+* { box-sizing: border-box; margin: 0; }
+body { background: #15181f; overflow: hidden; }
+#player { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; }
+main { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; background: var(--c, #15181f); color: #fff; font: 400 2.2vw/1.25 Barlow, Roboto, 'Noto Sans CJK SC', sans-serif; transition: background-color 1s; }
+header { display: flex; justify-content: space-between; padding: 3.4vw 5vw 0; font-weight: 600; font-size: 2vw; }
+.middle { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 5vw; }
+.words { flex: 1; min-width: 0; padding-right: 4vw; }
+h1 { font-size: 2.6vw; font-weight: 600; margin-bottom: 1vw; }
+#song { font-size: 4.8vw; line-height: 1.24; font-weight: 600; max-height: 17.9vw; overflow: hidden; overflow-wrap: anywhere; }
+#artist { font-size: 2.6vw; margin-top: 1vw; }
+#freq { flex: none; font: 600 22vw/.8 'Barlow Condensed', sans-serif; letter-spacing: -.02em; }
+.dial { position: relative; height: 5vw; margin-bottom: 4vw; overflow: hidden; }
+#ticks { position: absolute; top: 0; left: 50%; height: 100%; transition: transform 1.2s cubic-bezier(.2,.8,.2,1); }
+#ticks i { position: absolute; top: 0; width: .16vw; height: 1.1vw; margin-left: -.08vw; background: rgba(255,255,255,.55); }
+#ticks i.major { height: 2vw; background: #fff; }
+#ticks b { position: absolute; top: 2.7vw; width: 4vw; margin-left: -2vw; text-align: center; font: 600 1.6vw/1 'Barlow Condensed', sans-serif; }
+.needle { position: absolute; left: 50%; top: 0; width: .36vw; height: 100%; margin-left: -.18vw; border-radius: .2vw; background: #fff; }

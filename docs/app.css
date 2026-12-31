@@ -89,3 +89,7 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .broken { padding: 32px 4px 16px; font-size: 20px; font-weight: 600; }
 .reload { min-height: 48px; padding: 0 24px; margin-left: 4px; border-radius: 24px; background: var(--ink); color: var(--bg); font-weight: 600; }
 .reason { padding: 16px 4px; color: var(--soft); overflow-wrap: anywhere; }
+.gap { flex: 1; }
+.cast[aria-pressed="true"] { color: var(--on); }
+.full .cast[aria-pressed="true"] { background: #fff; color: #15181f; }
+.help { margin-top: 20px; font-size: 16px; text-align: center; }

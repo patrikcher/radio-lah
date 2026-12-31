@@ -1,9 +1,12 @@
-/* sg-radio app preview. Plain ES5 so older TV browsers can run it.
-   Plays on this device. Sending to the TV is added after the device tests. */
+/* sg-radio app. Plain ES5 so older TV browsers can run it.
+   Plays on this device, or on a TV through Google Cast or AirPlay. */
 (function () {
   'use strict';
 
   var START_TIMEOUT = 10000;
+  // Paste the ID from the Google Cast developer console here to use our own TV screen (tv.html).
+  // While empty, the TV shows Google's standard screen.
+  var CAST_APP_ID = '';
   var DIAL_STEP = 12;              // pixels per 0.1 MHz
   var $ = function (id) { return document.getElementById(id); };
   var audio = $('audio');
@@ -14,14 +17,10 @@
   var songs = {};                  // mount -> { title, artist, ends }
   var rows = [];
   var favourites = readFavourites();
+  var castContext = null;
+  var remote = null;               // what the TV is doing
+  var controller = null;
 
-  // Colour follows the station's place on the FM dial, so neighbours look related.
-  // Lightness is tuned per hue so white text stays readable.
-  function colour(station) {
-    var hue = Math.round(205 + (station.fm - 88) / 12.5 * 190) % 360;
-    var light = hue < 75 ? 36 : (hue > 345 ? 42 : (hue > 285 ? 42 : (hue > 215 ? 50 : 36)));
-    return 'hsl(' + hue + ', 68%, ' + light + '%)';
-  }
   function freq(station) { return station.fm.toFixed(1); }
 
   function readFavourites() {
@@ -83,7 +82,7 @@
     button.type = 'button';
     button.setAttribute('data-key', 'play-' + s.mount);
     var tile = el('span', 'tile', freq(s));
-    tile.style.setProperty('--c', colour(s));
+    tile.style.setProperty('--c', stationColour(s));
     tile.setAttribute('aria-hidden', 'true');
     var words = el('span', 'words');
     var sub = el('span', 'sub');
@@ -134,7 +133,7 @@
     text($('offline'), navigator.onLine === false ? 'You\'re offline' : '');
     if (!current) { return; }
 
-    var c = colour(current);
+    var c = stationColour(current);
     var song = songFor(current);
     var busy = state === 'playing' || state === 'connecting';
     var icon = busy ? 'stop' : (state === 'failed' ? 'retry' : 'play');
@@ -144,17 +143,17 @@
     $('miniTile').style.setProperty('--c', c);
     text($('miniTile'), freq(current));
     text($('miniName'), current.name);
-    text($('miniSub'), state === 'playing' ? songLine(current) : WORDS[state]);
+    text($('miniSub'), state === 'playing' ? (onTv() ? 'On ' + deviceName() + ' · ' : '') + songLine(current) : WORDS[state]);
     setIcon($('miniToggle'), icon, label);
 
     $('full').className = 'full ' + state;
     $('full').style.setProperty('--c', c);
     text($('freq'), freq(current));
-    $('ticks').style.transform = 'translateX(' + (-(current.fm - 87) * 10 * DIAL_STEP) + 'px)';
+    $('ticks').style.transform = dialOffset(current, DIAL_STEP, 'px');
     text($('fullName'), current.name);
     text($('fullSong'), song ? song.title : current.about);
     text($('fullArtist'), song ? song.artist : '');
-    text($('fullState'), state === 'playing' ? 'Live on this device'
+    text($('fullState'), state === 'playing' ? 'Live on ' + deviceName()
       : state === 'connecting' ? 'Connecting…'
       : state === 'idle' ? 'Stopped'
       : navigator.onLine === false ? 'You\'re offline. Reconnect, then try again.'
@@ -163,6 +162,7 @@
     $('fullHeart').setAttribute('aria-label', 'Favourite ' + current.name);
     $('fullHeart').setAttribute('aria-pressed', String(isFavourite(current)));
     document.title = state === 'playing' ? current.name + ' · sg-radio' : 'sg-radio';
+    renderTvButtons();
     updateLockScreen(song);
   }
 
@@ -189,24 +189,34 @@
     state = 'idle';
     setState('connecting');
     armTimeout();
-    audio.src = streamUrl(s, 'aac');
-    var promise = audio.play();
-    if (promise && promise.catch) { promise.catch(function () { if (mine === attempt) { fail(); } }); }
+    if (isCasting()) {
+      playOnTv(s, mine);
+    } else {
+      audio.src = streamUrl(s, 'aac');
+      var promise = audio.play();
+      if (promise && promise.catch) { promise.catch(function () { if (mine === attempt) { fail(); } }); }
+    }
     loadSong(s);
   }
-  function stop() { attempt++; clearTimeout(failTimer); silence(); setState('idle'); }
+  function stop() {
+    attempt++;
+    clearTimeout(failTimer);
+    if (isCasting()) { controller.stop(); }
+    silence();
+    setState('idle');
+  }
   function toggle() { if (state === 'playing' || state === 'connecting') { stop(); } else { play(current); } }
 
   audio.addEventListener('playing', function () {
-    if (state === 'connecting') { clearTimeout(failTimer); setState('playing'); }
+    if (state === 'connecting' && !isCasting()) { clearTimeout(failTimer); setState('playing'); }
   });
   audio.addEventListener('waiting', function () {
-    if (state === 'playing') { setState('connecting'); armTimeout(); }
+    if (state === 'playing' && !isCasting()) { setState('connecting'); armTimeout(); }
   });
   audio.addEventListener('error', function () {
     if (audio.getAttribute('src') && (state === 'connecting' || state === 'playing')) { fail(); }
   });
-  audio.addEventListener('ended', function () { if (state === 'playing') { fail(); } });
+  audio.addEventListener('ended', function () { if (state === 'playing' && !isCasting()) { fail(); } });
   audio.addEventListener('pause', function () {
     if (audio.getAttribute('src') && !audio.ended && state === 'playing') { stop(); }
   });
@@ -214,6 +224,7 @@
   var lockShown = '';
   function updateLockScreen(song) {
     if (!('mediaSession' in navigator) || !window.MediaMetadata) { return; }
+    if (isCasting()) { return; }
     var key = current.name + (song ? song.title : '');
     if (key === lockShown) { return; }
     lockShown = key;
@@ -221,7 +232,7 @@
       title: song ? song.title : current.name,
       artist: song ? song.artist : current.about,
       album: current.name,
-      artwork: [{ src: new URL('icon.png', location.href).href, sizes: '512x512', type: 'image/png' }]
+      artwork: [{ src: artUrl(current), sizes: '800x800', type: 'image/png' }]
     });
   }
   if ('mediaSession' in navigator) {
@@ -231,20 +242,7 @@
   }
 
   // ---------- current songs ----------
-  function loadSong(s) {
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', 'https://np.tritondigital.com/public/nowplaying?mountName=' + s.mount + 'AAC&numberToFetch=1&eventType=track');
-    xhr.onload = function () {
-      var p = {};
-      var nodes = xhr.responseXML ? xhr.responseXML.getElementsByTagName('property') : [];
-      for (var i = 0; i < nodes.length; i++) { p[nodes[i].getAttribute('name')] = nodes[i].textContent.trim(); }
-      var ends = Number(p.cue_time_start) + Number(p.cue_time_duration);
-      // Without a known end time we cannot tell whether a song is stale, so leave it out.
-      if (p.cue_title && ends) { songs[s.mount] = { title: p.cue_title, artist: p.track_artist_name || '', ends: ends }; }
-      render();
-    };
-    xhr.send();
-  }
+  function loadSong(s) { fetchSong(s, function (song) { songs[s.mount] = song; render(); }); }
   function refreshSongs(all) {
     if (document.hidden && state !== 'playing') { return; }
     STATIONS.forEach(function (s) {
@@ -271,10 +269,130 @@
   $('miniToggle').addEventListener('click', toggle);
   $('fullToggle').addEventListener('click', toggle);
   $('fullHeart').addEventListener('click', function () { toggleFavourite(current); });
-  $('volume').addEventListener('input', function () { audio.volume = Number($('volume').value); });
+  $('volume').addEventListener('input', function () {
+    var level = Number($('volume').value);
+    if (isCasting()) { remote.volumeLevel = level; controller.setVolumeLevel(); } else { audio.volume = level; }
+  });
   audio.volume = 0.5;                                  // iPhones ignore this, so hide the slider there
-  $('volumeWrap').hidden = audio.volume !== 0.5;
+  var canSetVolume = audio.volume === 0.5;
   audio.volume = 1;
+  $('volumeWrap').hidden = !canSetVolume;
+
+  // ---------- playing on the TV ----------
+  function isCasting() { return !!(remote && remote.isConnected); }
+  function isAirPlaying() { return !!audio.webkitCurrentPlaybackTargetIsWireless; }
+  function onTv() { return isCasting() || isAirPlaying(); }
+  function deviceName() {
+    var session = isCasting() && castContext.getCurrentSession();
+    return session ? session.getCastDevice().friendlyName : (isAirPlaying() ? 'your TV' : 'this device');
+  }
+  function artUrl(s) { return new URL('art/' + s.mount + '.png', location.href).href; }
+
+  var airPlayFound = false;
+  function renderTvButtons() {
+    var available = !!castContext || airPlayFound;
+    [$('miniCast'), $('fullCast')].forEach(function (b) {
+      b.hidden = !available;
+      b.setAttribute('aria-pressed', String(onTv()));
+      b.setAttribute('aria-label', isCasting() ? 'Stop playing on ' + deviceName() : 'Play on TV');
+    });
+    $('tvHelp').hidden = available;
+    text($('tvHelp'), window.WebKitPlaybackTargetAvailabilityEvent
+      ? 'To play on your TV, open an AirPlay receiver app on it.'
+      : 'To play on your TV, open sg-radio in Chrome on Android or a computer.');
+  }
+  function toggleTv() {
+    if (isCasting()) {
+      castContext.endCurrentSession(true);
+    } else if (castContext) {
+      castContext.requestSession().catch(function () { render(); });   // closing the picker is fine
+    } else {
+      audio.webkitShowPlaybackTargetPicker();
+    }
+  }
+  $('miniCast').addEventListener('click', toggleTv);
+  $('fullCast').addEventListener('click', toggleTv);
+
+  function playOnTv(s, mine) {
+    var media = chrome.cast.media;
+    var info = new media.MediaInfo(streamUrl(s, 'aac'), 'audio/aac');
+    info.streamType = media.StreamType.LIVE;
+    info.metadata = new media.GenericMediaMetadata();
+    info.metadata.title = s.name;
+    info.metadata.subtitle = s.about;
+    info.metadata.images = [new chrome.cast.Image(artUrl(s))];
+    castContext.getCurrentSession().loadMedia(new media.LoadRequest(info))
+      .catch(function () { if (mine === attempt) { fail(); } });
+  }
+
+  // Bring the app in line with whatever the TV is doing.
+  function followTv() {
+    if (!isCasting()) { return; }
+    var S = chrome.cast.media.PlayerState;
+    var s = remote.playerState;
+    var station = remote.mediaInfo && stationForUrl(remote.mediaInfo.contentId);
+    if (s === S.PLAYING) {
+      // Ignore the previous station's last moments while a new one is loading.
+      if (state === 'connecting' && station && station !== current) { return; }
+      if (station && !current) { current = station; loadSong(station); }
+      if (!current) { return; }
+      clearTimeout(failTimer);
+      setState('playing');
+    } else if (s === S.BUFFERING && state === 'playing') {
+      setState('connecting');
+      armTimeout();
+    } else if ((!s || s === S.IDLE) && state === 'playing') {
+      attempt++;
+      setState('idle');
+    }
+  }
+
+  function setUpCast() {
+    var fw = cast.framework;
+    var context = fw.CastContext.getInstance();
+    context.setOptions({
+      receiverApplicationId: CAST_APP_ID || chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+      autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED
+    });
+    remote = new fw.RemotePlayer();
+    controller = new fw.RemotePlayerController(remote);
+    context.addEventListener(fw.CastContextEventType.SESSION_STATE_CHANGED, function (e) {
+      if (e.sessionState === fw.SessionState.SESSION_STARTED) {
+        silence();
+        if (current && (state === 'playing' || state === 'connecting')) { play(current); }
+      } else if (e.sessionState === fw.SessionState.SESSION_RESUMED) {
+        followTv();
+      } else if (e.sessionState === fw.SessionState.SESSION_ENDED) {
+        // Never start playing on this device just because the TV disconnected.
+        attempt++;
+        clearTimeout(failTimer);
+        if (current && state !== 'failed') { setState('idle'); }
+        $('volume').value = audio.volume;
+      }
+      $('volumeWrap').hidden = !canSetVolume && !isCasting();
+      render();
+    });
+    controller.addEventListener(fw.RemotePlayerEventType.PLAYER_STATE_CHANGED, followTv);
+    controller.addEventListener(fw.RemotePlayerEventType.VOLUME_LEVEL_CHANGED, function () {
+      if (isCasting()) { $('volume').value = remote.volumeLevel; }
+    });
+    castContext = context;
+    render();
+  }
+  window.__onGCastApiAvailable = function (available) { if (available) { setUpCast(); } };
+  (function () {
+    var script = document.createElement('script');
+    script.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+    document.head.appendChild(script);
+  })();
+
+  if (window.WebKitPlaybackTargetAvailabilityEvent) {
+    audio.addEventListener('webkitplaybacktargetavailabilitychanged', function (e) {
+      airPlayFound = e.availability === 'available';
+      render();
+    });
+    audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', render);
+  }
 
   // ---------- keyboard and TV remote ----------
   function focusable() {
@@ -318,15 +436,7 @@
   });
 
   // ---------- start ----------
-  (function () {
-    for (var t = 790; t <= 1090; t += 2) {
-      var x = (t - 870) * DIAL_STEP + 'px';
-      var tick = el('i', t % 10 ? '' : 'major');
-      tick.style.left = x;
-      $('ticks').appendChild(tick);
-      if (t % 10 === 0) { var b = el('b', '', String(t / 10)); b.style.left = x; $('ticks').appendChild(b); }
-    }
-  })();
+  drawDial($('ticks'), DIAL_STEP, 'px');
   window.addEventListener('online', render);
   window.addEventListener('offline', render);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshSongs(true); } });
