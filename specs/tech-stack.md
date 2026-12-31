@@ -9,6 +9,7 @@ Part of the constitution, with [mission.md](mission.md) and [requirements.md](re
 | Hosting | GitHub Pages, from the `docs/` folder on `main` | Free, and provides the HTTPS that casting needs |
 | Backend | None | Stations stream directly to the device or TV |
 | Install to home screen | Progressive web app (PWA): a web app manifest and icons, without a service worker | Opens from its own icon without an app store. A service worker would mainly add offline use, which live radio cannot offer |
+| Updates | On opening or returning, the app checks the site for newer files and reopens itself, never while playing | Phones can keep showing a saved copy |
 | Audio | The browser's own audio player. AAC first, MP3 as backup | All 18 stations offer both |
 | Android to TV | Google Cast Web Sender with Google's default TV player | No registration fee or custom TV screen needed |
 | iPhone to TV | Safari's AirPlay button, plus a receiver app on the TV | Web casting does not work on iPhone |

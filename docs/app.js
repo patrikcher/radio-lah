@@ -529,7 +529,24 @@
   drawDial($('ticks'), DIAL_STEP, 'px');
   window.addEventListener('online', function () { retry(); render(); });
   window.addEventListener('offline', render);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshSongs(true); } });
+  // Phones can keep showing a saved copy of the page. On opening or returning to the app, ask the
+  // site which files are current and reopen if they changed, but never while the radio is in use.
+  function versionsIn(html) { return (html.match(/(app\.css|stations\.js|app\.js)\?v=\w+/g) || []).join(); }
+  var running = versionsIn(document.documentElement.outerHTML);
+  function checkForUpdate() {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', location.pathname + '?fresh=' + Date.now());
+    xhr.onload = function () {
+      var latest = xhr.status === 200 ? versionsIn(xhr.responseText) : '';
+      if (!latest || latest === running || onTv() || (state !== 'idle' && state !== 'failed')) { return; }
+      var tag = 'u=' + latest.replace(/[^,]*=/g, '').replace(/,/g, '-');
+      if (location.search.indexOf(tag) >= 0) { return; }   // already tried: do not loop
+      location.replace(location.pathname + '?' + (/[?&]tv=1/.test(location.search) ? 'tv=1&' : '') + tag);
+    };
+    xhr.send();
+  }
+  checkForUpdate();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshSongs(true); checkForUpdate(); } });
   buildList();
   render();
   refreshSongs(true);

@@ -61,6 +61,19 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       assert.equal(await p.locator('#miniSub .note').count(), 0);
       await p.click('#open'); assert(await p.locator('#fullLines .note').isHidden());
     },
+    async 'an old saved copy updates itself, but never while playing'() {
+      const p = await open(390); await p.waitForTimeout(300);
+      assert(!p.url().includes('u='), 'the current version is left alone');
+      let opened = 0; p.on('framenavigated', () => opened++);
+      const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/app\.js\?v=\w+/, 'app.js?v=newer123');
+      await p.route(/fresh=/, r => r.fulfill({ contentType: 'text/html', body: html }));
+      const comeBack = () => p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      await comeBack(); await p.waitForTimeout(300); assert.equal(opened, 0);
+      await p.click('#miniToggle'); await comeBack(); await p.waitForURL(/u=.*newer123/);
+      await p.waitForTimeout(500); assert.equal(opened, 1, 'does not reload again and again');
+      assert.equal(await p.locator('.station').count(), 18); assert.deepEqual(p.errors, []);
+    },
     async 'a broken station explains itself and others still play'() {
       const p = await open(390);
       await row(p, 'GOLD 905').click(); await says(p, '#miniSub', "Can't play");
