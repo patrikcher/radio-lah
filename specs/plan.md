@@ -13,7 +13,7 @@ Approved. Follows the [requirements](requirements.md).
 | Play a station | Must | ✅ Done | |
 | Long listening | Must | Built | Play for 10 minutes with the phone locked |
 | Cast to the TV from Android | Must | Built | Cast from the main app. The test page worked |
-| TV browser | Must | Built | Try it on the TV |
+| TV browser | Must | ✅ Done, using the TV Bro browser | |
 | AirPlay | Must | Built, checks deferred | Install a receiver app on the TV, then try it |
 | Failure messages and auto restart | Must | ✅ Done | |
 | Current song | Should | ✅ Done | |

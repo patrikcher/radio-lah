@@ -85,7 +85,7 @@ All 18 appear in the public Radio Browser directory. Each must be checked by lis
 | Casting | Works from Chrome on Android to the household TV, using the test page and LOVE 972. Long listening not yet reported |
 | iPhone and iPad | Web casting is not supported in iOS browsers. Uses AirPlay or the TV browser instead |
 | AirPlay on the TV | Not built in. Third-party receiver apps are unofficial and may be unreliable |
-| TV browser | Layout and arrow keys checked in a 2018 version of Chrome with simulated sound. Not yet tested on the TV |
+| TV browser | Works on the household TV in TV Bro, a free browser app. Other TV browsers are untested |
 | Stream changes | Addresses are not an official public service and may change or be restricted |
 | Station descriptions | Checked in December 2026 against Wikipedia and radio directories through web search, not the stations' own sites |
 | 88.3JIA | Reported to have left FM on 30 October 2025. Still streams online |

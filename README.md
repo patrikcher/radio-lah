@@ -12,7 +12,7 @@ This project is spec-driven: each phase is agreed before the next one starts.
 | | [mission.md](specs/mission.md), [tech-stack.md](specs/tech-stack.md) | Approved |
 | Design research | [design-research.md](specs/design-research.md) | Done |
 | Plan | [plan.md](specs/plan.md) | Approved |
-| Device testing | [Test page](docs/test.html) | Android casting works. AirPlay and TV browser still to test |
+| Device testing | [Test page](docs/test.html) | Android casting works. The TV browser works with TV Bro. AirPlay is deferred |
 | Build | [App](docs/index.html) | In progress. Plays, casts, shows songs and saves favourites |
 | Custom TV screen | [tv.html](docs/tv.html) | Built, not in use. Needs a Google Cast ID in `docs/app.js` |
 
