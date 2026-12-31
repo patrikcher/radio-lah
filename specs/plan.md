@@ -15,7 +15,7 @@ Approved. Follows the [requirements](requirements.md).
 | Cast to the TV from Android | Must | Built | Cast from the main app. The test page worked |
 | TV browser | Must | Built | Try it on the TV |
 | AirPlay | Must | Built, checks deferred | Install a receiver app on the TV, then try it |
-| Failure messages and auto restart | Must | Built | Turn Wi-Fi off and on while playing |
+| Failure messages and auto restart | Must | ✅ Done | |
 | Current song | Should | ✅ Done | |
 | Favourites | Should | ✅ Done | |
 | Backup streams | Should | Built | Hard to trigger on purpose; automated tests cover it |
