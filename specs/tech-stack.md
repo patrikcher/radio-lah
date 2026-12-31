@@ -1,6 +1,6 @@
 # Tech stack
 
-Part of the constitution, with [mission.md](mission.md) and [requirements.md](requirements.md). Draft for review.
+Part of the constitution, with [mission.md](mission.md) and [requirements.md](requirements.md). Approved.
 
 | Area | Choice | Why |
 |---|---|---|

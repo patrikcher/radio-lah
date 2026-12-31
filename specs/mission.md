@@ -1,6 +1,6 @@
 # Mission
 
-Part of the constitution, with [tech-stack.md](tech-stack.md) and [requirements.md](requirements.md). Version 1.1. The principles are approved; the other sections are new and in draft for review.
+Part of the constitution, with [tech-stack.md](tech-stack.md) and [requirements.md](requirements.md). Version 1.1. Approved.
 
 ## Purpose
 

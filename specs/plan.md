@@ -1,6 +1,6 @@
 # Plan
 
-Status: draft for review. Follows the [requirements](requirements.md).
+Approved. Follows the [requirements](requirements.md).
 
 ## Status
 
