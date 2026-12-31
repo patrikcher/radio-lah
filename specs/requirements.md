@@ -1,10 +1,6 @@
-# Specification: sg-radio version 1
+# Requirements: sg-radio version 1
 
-Status: draft for review. Describes what the app does and why. Technology choices belong in the plan.
-
-## Goal
-
-Let a two-person household, one on Android and one on iPhone, quickly play live Singapore radio on their own devices or on their shared Android TV. Built for personal use.
+Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech-stack.md). Approved. Describes what the app does; technology choices are in tech-stack.md.
 
 ## Must have
 
@@ -29,17 +25,21 @@ Let a two-person household, one on Android and one on iPhone, quickly play live 
 - If the device is offline, say that instead.
 - One failed station does not affect the others.
 
+### 4. Reach the TV without Google Cast
+- **TV browser:** the app opens in a browser on the TV. Every action works with the remote's arrow and OK buttons, the focused item is obvious, and text is readable from the sofa.
+- **AirPlay:** where Safari finds an AirPlay device, an AirPlay button sends the station to it. This relies on a separate receiver app or box on the TV.
+
 ## Should have
 
-4. **Current song:** show song and artist in the app when the station provides them. Otherwise show the station description. Clear old details when changing station.
-5. **Favourites:** a heart on each station; favourites appear first and are remembered on that device.
-6. **Backup streams:** try a second address before showing a failure.
-7. **Lock screen controls:** station name, play and stop where the device supports them.
-8. **Install to home screen** with its own icon.
+5. **Current song:** show song and artist in the app when the station provides them. Otherwise show the station description. Clear old details when changing station.
+6. **Favourites:** a heart on each station; favourites appear first and are remembered on that device.
+7. **Backup streams:** try a second address before showing a failure.
+8. **Lock screen controls:** station name, play and stop where the device supports them.
+9. **Install to home screen** with its own icon.
 
 ## Could have
 
-Sleep timer, recently played stations and songs, search, language and genre filters, current song on the TV, show schedule, custom TV screen.
+Sleep timer, recently played stations and songs, search, language and genre filters, current song on the TV, show schedule, custom TV screen, separate TV app if the TV browser is not good enough.
 
 ## Won't have for now
 
@@ -62,16 +62,18 @@ All 17 appear in the public Radio Browser directory. Each must be checked by lis
 - Every action works by keyboard and is announced clearly by a screen reader.
 - The station list is usable within 2 seconds on a typical 4G connection.
 - All 17 stations play for 10 minutes without stopping on a home network.
-- Casting passes the Must criteria on the owner's TV.
+- Casting, AirPlay and the TV browser are each tested on the household TV (Sony KD-49X8500F).
 
 ## Known facts and risks
 
 | Item | Status |
 |---|---|
-| Stream addresses | Of 11 Mediacorp and SPH streams requested, all redirected to a live HTTPS address. Audio not yet heard |
+| Stream addresses | All 17 stations redirect to an HTTPS address in both AAC and MP3. Audio not yet heard |
 | Song details | All 12 stations checked advertise a song information feed. Contents not yet read |
-| Casting | Not yet tested. Biggest unknown; tested first in the plan phase |
-| iPhone and iPad | Web casting is not supported in iOS browsers. Listening on the iPhone itself is in scope; the route to the TV is open question 1 |
+| Casting | Not yet tested. Biggest unknown; tested first, using the test page |
+| iPhone and iPad | Web casting is not supported in iOS browsers. Uses AirPlay or the TV browser instead |
+| AirPlay on the TV | Not built in. Third-party receiver apps are unofficial and may be unreliable |
+| TV browser | Not yet tested. The TV is a 2018 model, so its browser may be old |
 | Stream changes | Addresses are not an official public service and may change or be restricted |
 | Logos | Broadcasters' trademarks, so not used |
 
@@ -80,10 +82,8 @@ All 17 appear in the public Radio Browser directory. Each must be checked by lis
 - Casting from Android uses Google Cast in Chrome.
 - The 17-station list is confirmed.
 - Stations use coloured initials, not logos.
+- The TV is reached by Google Cast, AirPlay through a receiver app, or the TV's browser.
 
 ## Open questions
 
-1. How does the iPhone get sound to the TV? Depends on whether the TV supports AirPlay. Options:
-   - **AirPlay** from Safari, if the TV supports it.
-   - **A TV version of the app**, opened on the TV and used with the TV remote.
-   - **A native iPhone app** with Google Cast.
+1. Which TV routes work reliably? To be answered with the [test page](../docs/index.html).
