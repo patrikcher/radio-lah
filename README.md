@@ -16,7 +16,7 @@ This project is spec-driven: each phase is agreed before the next one starts.
 | App design | [Preview](docs/preview.html) | For review. Plays on the device; TV controls come after device testing |
 | Build | – | Not started |
 
-Run the automated tests with `node tests/app.test.js` and `node tests/test-page.test.js` (needs Playwright).
+Run the automated tests with `node tests/app.test.js` and `node tests/test-page.test.js` (needs Playwright). After editing a script or stylesheet in `docs/`, run `node tests/versions.js`.
 
 The Barlow fonts in `docs/fonts` are under the SIL Open Font License.
 

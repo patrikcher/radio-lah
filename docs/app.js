@@ -330,8 +330,17 @@
   window.addEventListener('online', render);
   window.addEventListener('offline', render);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshSongs(true); } });
-  buildList();
-  render();
+  try {
+    buildList();
+    render();
+  } catch (e) {
+    // Never leave a blank page: say what happened and offer a way out.
+    $('list').innerHTML = '<p class="broken">The station list didn\'t load.</p><button type="button" class="reload">Reload</button>';
+    $('list').querySelector('button').addEventListener('click', function () {
+      location.replace(location.pathname + '?r=' + Date.now());
+    });
+    throw e;
+  }
   refreshSongs(true);
   setInterval(function () { refreshSongs(false); }, 15000);
   setInterval(function () { refreshSongs(true); }, 60000);
