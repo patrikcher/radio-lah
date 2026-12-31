@@ -31,9 +31,9 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 - **TV browser:** the app opens in a browser on the TV. Every action works with the remote's arrow and OK buttons, the focused item is obvious, and text is readable from the sofa.
 - **AirPlay:** where Safari finds an AirPlay device, an AirPlay button sends the station to it. This relies on a separate receiver app or box on the TV.
 
-## Should have (completed)
+## Should have
 
-Built and passing automated tests. Real-device checks are listed in [plan.md](plan.md).
+Status is tracked in [plan.md](plan.md).
 
 5. **Current song:** show song and artist in the app when the station provides them. Otherwise show the station description. Clear old details when changing station.
 6. **Favourites:** a heart on each station; favourites appear first and are remembered on that device.
@@ -43,7 +43,7 @@ Built and passing automated tests. Real-device checks are listed in [plan.md](pl
 
 ## Could have
 
-Sleep timer, recently played stations and songs, search, language and genre filters, show schedule, custom TV screen with the current song (completed, not in use; needs Google Cast registration), separate TV app if the TV browser is not good enough.
+Sleep timer, recently played stations and songs, search, language and genre filters, show schedule, custom TV screen with the current song (built, not in use; needs Google Cast registration), separate TV app if the TV browser is not good enough.
 
 ## Won't have for now
 

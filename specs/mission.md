@@ -1,6 +1,6 @@
 # Mission
 
-Part of the constitution, with [tech-stack.md](tech-stack.md) and [requirements.md](requirements.md). Version 1.0. The principles are approved; the other sections are new and in draft for review.
+Part of the constitution, with [tech-stack.md](tech-stack.md) and [requirements.md](requirements.md). Version 1.1. The principles are approved; the other sections are new and in draft for review.
 
 ## Purpose
 
@@ -10,7 +10,7 @@ Make it effortless for our household to play live Singapore radio on our phones,
 
 - **An Android user** who casts from Chrome to the TV.
 - **An iPhone user** who listens on the phone, and reaches the TV through AirPlay or the TV's own browser.
-- **Anyone holding the TV remote.**
+- **Anyone using the TV's own web browser**, controlling the app with the TV remote.
 
 It is for personal use, not a commercial service.
 

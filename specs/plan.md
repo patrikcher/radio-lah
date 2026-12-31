@@ -1,24 +1,38 @@
 # Plan
 
-Status: draft for review. Each step must meet the [requirements](requirements.md) before the next starts.
+Status: draft for review. Follows the [requirements](requirements.md).
 
-| Step | Status |
-|---|---|
-| 1. Device test page | Built. Casting from Android and playing on iPhone worked with LOVE 972 |
-| 2. Must have | Built. TV browser, casting from the main app and long listening still need real-device tests. AirPlay is deferred |
-| 3. Should have | Completed |
-| 4. Custom TV screen (could have) | Completed, not in use |
-| 5. Release check | To do: listen to all 18 stations for 10 minutes each and repeat the TV tests |
+## Status
 
-Steps 3 and 4 were built before the Must haves were proven on real devices, which departs from principle 9. No more features until the device checks are done.
+- **Built:** the code is finished and passes the automated tests, but a check on a real device remains.
+- **✅ Done:** also confirmed on a real device, with nothing left to do.
+
+| Item | Priority | Status | Still to do |
+|---|---|---|---|
+| Device test page | Step 1 | ✅ Done | |
+| Play a station | Must | Built | Listen to all 18 stations. Only LOVE 972 has been heard, on the test page |
+| Cast to the TV from Android | Must | Built | Cast from the main app. The test page worked |
+| TV browser | Must | Built | Try it on the TV |
+| AirPlay | Must | Built, checks deferred | Install a receiver app on the TV, then try it |
+| Failure messages and auto restart | Must | Built | Turn Wi-Fi off and on while playing |
+| Current song | Should | Built | Check it in the main app. The test page worked on iPhone |
+| Favourites | Should | Built | Add one, then reopen the app |
+| Backup streams | Should | Built | Hard to trigger on purpose; automated tests cover it |
+| Lock screen controls | Should | Built | Try play and stop on both phones |
+| Install to home screen | Should | Built | Confirmed on Android. Try it on iPhone |
+| Custom TV screen | Could | Built, not in use | Decide whether to register with Google Cast |
+
+Some Should and Could items were built before the Must items were proven on real devices, which departs from principle 9. No more features until the Must checks are done.
 
 ## Device checks
 
+Use the [main app](https://patrikcher.github.io/radio-lah/).
+
 | Device | Do this | Pass |
 |---|---|---|
-| Android, Chrome | Play a station, tap Cast to TV, lock the phone for 10 minutes | TV keeps playing; volume and station changes work |
-| iPhone, Safari | Play a station, lock the phone for 10 minutes | Sound continues |
-| iPhone, Safari, with a receiver app on the TV | Tap AirPlay to TV, play for 10 minutes | TV keeps playing |
+| Android, installed app | Play a station, tap the cast button, lock the phone for 10 minutes | TV keeps playing; volume and station changes work |
+| iPhone, Safari | Play a station, lock the phone for 10 minutes | Sound continues; lock screen play and stop work |
+| Either phone | Turn Wi-Fi and mobile data off for 30 seconds while playing, then on | The app says what is happening, then restarts by itself |
 | TV browser | Choose a station with the remote, leave for 10 minutes | Buttons work; sound continues past the screensaver |
-
-Copy or photograph the results at the bottom of the page after each test.
+| Any | Play each of the 18 stations for 10 minutes | Right station, no stopping |
+| iPhone with a receiver app on the TV (deferred) | Tap the AirPlay button, play for 10 minutes | TV keeps playing |
