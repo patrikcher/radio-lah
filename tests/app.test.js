@@ -48,7 +48,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
     },
     async 'old song details are not shown'() {
       const p = await open(390); await says(p, '#list', 'Test Song');
-      assert.match(await row(p, 'YES 933').textContent(), /Mandarin pop hits/);
+      assert.match(await row(p, 'YES 933').textContent(), /Mandopop and K-pop hits/);
     },
     async 'a broken station explains itself and others still play'() {
       const p = await open(390);

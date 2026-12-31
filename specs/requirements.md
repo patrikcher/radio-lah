@@ -76,6 +76,8 @@ All 17 appear in the public Radio Browser directory. Each must be checked by lis
 | AirPlay on the TV | Not built in. Third-party receiver apps are unofficial and may be unreliable |
 | TV browser | Not yet tested. The TV is a 2018 model, so its browser may be old |
 | Stream changes | Addresses are not an official public service and may change or be restricted |
+| Station descriptions | Checked in December 2026 against Wikipedia and radio directories through web search, not the stations' own sites |
+| 88.3JIA | Reported to have left FM on 30 October 2025. Still streams online |
 | Logos | Broadcasters' trademarks, so not used |
 
 ## Decisions
