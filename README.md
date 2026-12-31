@@ -2,7 +2,7 @@
 
 A web app for listening to live Singapore radio and playing it on a TV.
 
-**Status:** in use for testing at https://patrikcher.github.io/sg-radio/
+**Status:** in use for testing at https://patrikcher.github.io/radio-lah/
 
 This project is spec-driven: each phase is agreed before the next one starts.
 
