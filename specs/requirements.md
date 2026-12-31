@@ -51,7 +51,7 @@ Status is tracked in [plan.md](plan.md).
 
 ## Could have
 
-Sleep timer, recently played stations and songs, search, language and genre filters, show schedule, custom TV screen with the current song (built, not in use; needs Google Cast registration), separate TV app if the TV browser is not good enough.
+Sleep timer, always-dark TV browser version for dark rooms, recently played stations and songs, search, language and genre filters, show schedule, custom TV screen with the current song (built, not in use; needs Google Cast registration), separate TV app if the TV browser is not good enough.
 
 ## Won't have for now
 
@@ -85,7 +85,7 @@ All 18 appear in the public Radio Browser directory. Each must be checked by lis
 | Casting | Works from Chrome on Android to the household TV, using the test page and LOVE 972. Long listening not yet reported |
 | iPhone and iPad | Web casting is not supported in iOS browsers. Uses AirPlay or the TV browser instead |
 | AirPlay on the TV | Not built in. Third-party receiver apps are unofficial and may be unreliable |
-| TV browser | Works on the household TV in TV Bro, a free browser app. Other TV browsers are untested |
+| TV browser | Works on the household TV in TV Bro, a free browser app: over 10 minutes of sound, and readable from the sofa. Not tested with a screensaver or in other TV browsers |
 | Stream changes | Addresses are not an official public service and may change or be restricted |
 | Station descriptions | Checked in December 2026 against Wikipedia and radio directories through web search, not the stations' own sites |
 | 88.3JIA | Reported to have left FM on 30 October 2025. Still streams online |
