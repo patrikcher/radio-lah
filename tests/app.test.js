@@ -74,6 +74,23 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       await p.waitForTimeout(500); assert.equal(opened, 1, 'does not reload again and again');
       assert.equal(await p.locator('.station').count(), 18); assert.deepEqual(p.errors, []);
     },
+    async 'a ring turns while connecting, and buttons respond to a press'() {
+      const p = await open(390, true); await row(p, 'CLASS 95').click(); await says(p, '#miniSub', 'Connecting');
+      const look = (sel, part, prop) => p.evaluate(([s, x, y]) => getComputedStyle(document.querySelector(s), x)[y], [sel, part, prop]);
+      assert.equal(await look('#miniToggle', '::after', 'animationName'), 'turn');
+      await p.click('#open'); assert.equal(await look('#fullToggle', '::after', 'animationName'), 'turn');
+      await p.locator('#fullToggle').hover(); await p.mouse.down();
+      assert.equal(await look('#fullToggle', '::before', 'opacity'), '0.25');
+      await p.waitForTimeout(120); assert.notEqual(await look('#fullToggle', null, 'transform'), 'none');
+      await p.emulateMedia({ reducedMotion: 'reduce' });
+      assert.equal(await look('#fullToggle', '::after', 'animationName'), 'none'); assert.equal(await look('#fullToggle', null, 'transform'), 'none');
+      assert.equal(await look('#fullToggle', '::before', 'opacity'), '0.25', 'the tint stays');
+      await p.mouse.up(); await says(p, '#fullState', 'Stopped');
+      assert.equal(await look('#fullToggle', '::after', 'content'), 'none');
+      await p.click('#close'); await row(p, 'YES 933').hover(); await p.mouse.down();
+      assert(await p.evaluate(() => [...document.querySelectorAll('.station')].some(b => getComputedStyle(b, '::before').opacity === '0.12')));
+      await p.mouse.up();
+    },
     async 'a broken station explains itself and others still play'() {
       const p = await open(390);
       await row(p, 'GOLD 905').click(); await says(p, '#miniSub', "Can't play");

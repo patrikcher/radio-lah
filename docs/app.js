@@ -526,6 +526,7 @@
   });
 
   // ---------- start ----------
+  document.addEventListener('touchstart', function () {}, false);   // iPhone shows pressed states only with this
   drawDial($('ticks'), DIAL_STEP, 'px');
   window.addEventListener('online', function () { retry(); render(); });
   window.addEventListener('offline', render);

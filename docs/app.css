@@ -45,7 +45,19 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .mini-open { flex: 1; min-width: 0; display: flex; align-items: center; border-radius: 14px; }
 .mini .tile { width: 52px; height: 52px; border-radius: 12px; font-size: 24px; }
 .round { flex: none; width: 52px; height: 52px; margin-left: 8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ink); color: var(--bg); }
-.connecting .round svg { opacity: .45; }
+
+/* ---- press feedback: a tint at once, fading on release ---- */
+.station, .icon, .round, .mini-open { position: relative; }
+.station::before, .icon::before, .round::before, .mini-open::before { content: ''; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; transition: opacity .25s; }
+.station:active::before, .icon:active::before, .mini-open:active::before { opacity: .12; transition: none; }
+.round:active::before { opacity: .25; transition: none; }
+.round { transition: transform .2s; }
+.round:active { transform: scale(.94); transition-duration: .05s; }
+
+/* ---- connecting: a ring turns inside the edge of the stop button ---- */
+.connecting .round::after { content: ''; position: absolute; top: 4px; right: 4px; bottom: 4px; left: 4px; border: 3px solid currentColor; border-top-color: transparent; border-radius: 50%; pointer-events: none; animation: turn 1s linear infinite; }
+.connecting .big::after { top: 7px; right: 7px; bottom: 7px; left: 7px; border-width: 4px; }
+@keyframes turn { to { transform: rotate(360deg); } }
 
 .mini .flag { color: inherit; font-weight: inherit; }
 
@@ -91,7 +103,10 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
   .full-words { padding: 18px 0 8px; min-height: 0; }
   .volume { margin-top: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .round:active { transform: none; }
+}
 .broken { padding: 32px 4px 16px; font-size: 20px; font-weight: 600; }
 .reload { min-height: 48px; padding: 0 24px; margin-left: 4px; border-radius: 24px; background: var(--ink); color: var(--bg); font-weight: 600; }
 .reason { padding: 16px 4px; color: var(--soft); overflow-wrap: anywhere; }
