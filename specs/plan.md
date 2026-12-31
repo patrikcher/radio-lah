@@ -17,10 +17,10 @@ Approved. Follows the [requirements](requirements.md).
 | AirPlay | Must | Built, checks deferred | Install a receiver app on the TV, then try it |
 | Failure messages and auto restart | Must | Built | Turn Wi-Fi off and on while playing |
 | Current song | Should | ✅ Done | |
-| Favourites | Should | Built | Add one, then reopen the app |
+| Favourites | Should | ✅ Done | |
 | Backup streams | Should | Built | Hard to trigger on purpose; automated tests cover it |
 | Lock screen controls | Should | Built | Try play and stop on both phones |
-| Install to home screen | Should | Built | Confirmed on Android. Try it on iPhone |
+| Install to home screen | Should | ✅ Done | |
 | Custom TV screen | Could | Built, not in use | Decide whether to register with Google Cast |
 
 Some Should and Could items were built before the Must items were proven on real devices, which departs from principle 9. No more features until the Must checks are done.
