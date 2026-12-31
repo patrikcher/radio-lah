@@ -19,7 +19,7 @@ Approved. Follows the [requirements](requirements.md).
 | Current song | Should | ✅ Done | |
 | Favourites | Should | ✅ Done | |
 | Backup streams | Should | Built | Hard to trigger on purpose; automated tests cover it |
-| Lock screen controls | Should | Built | Try play and stop on both phones |
+| Lock screen controls | Should | Built | Confirmed on Android. Try play and stop on iPhone |
 | Install to home screen | Should | ✅ Done | |
 | Custom TV screen | Could | Built, not in use | Decide whether to register with Google Cast |
 
