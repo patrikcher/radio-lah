@@ -130,9 +130,22 @@
     var song = songs[s.mount];
     return song && song.ends > Date.now() ? song : null;
   }
-  function songLine(s) {
-    var song = songFor(s);
-    return song ? song.title + (song.artist ? ' – ' + song.artist : '') : s.about;
+  // Writes "flag · song – artist" with a music note, or "flag · description" without one.
+  function writeLine(node, flag, s) {
+    var song = s && songFor(s);
+    var line = song ? song.title + (song.artist ? ' – ' + song.artist : '') : (s ? s.about : '');
+    var want = [flag, song ? 'song' : '', line].join('|');
+    if (node.shown === want) { return; }
+    node.shown = want;
+    node.textContent = '';
+    if (flag) { node.appendChild(el('span', 'flag', flag)); }
+    if (flag && line) { node.appendChild(document.createTextNode(' · ')); }
+    if (song) {
+      var note = el('span', 'note-in');
+      note.innerHTML = '<svg class="note" role="img" aria-label="Song:"><use href="#i-note"/></svg>';
+      node.appendChild(note);
+    }
+    node.appendChild(document.createTextNode(line));
   }
   var WORDS = { idle: 'Stopped', connecting: 'Connecting…', playing: 'Playing', waiting: 'Reconnecting…', failed: 'Can\'t play' };
 
@@ -142,14 +155,7 @@
     rows.forEach(function (r) {
       var on = r.station === current && view !== 'idle';
       r.li.className = 'rowline' + (on ? ' current ' + view : '');
-      var line = songLine(r.station);
-      var want = (on ? WORDS[view] : '') + '|' + line;
-      if (r.shown !== want) {
-        r.shown = want;
-        r.sub.textContent = '';
-        if (on) { r.sub.appendChild(el('span', 'flag', WORDS[view])); }
-        r.sub.appendChild(document.createTextNode((on ? ' · ' : '') + line));
-      }
+      writeLine(r.sub, on ? WORDS[view] : '', r.station);
       if (on) { r.button.setAttribute('aria-current', 'true'); } else { r.button.removeAttribute('aria-current'); }
     });
     text($('offline'), navigator.onLine === false ? 'You\'re offline' : '');
@@ -165,7 +171,7 @@
     $('miniTile').style.setProperty('--c', c);
     text($('miniTile'), freq(current));
     text($('miniName'), current.name);
-    text($('miniSub'), view === 'playing' ? (onTv() ? 'On ' + deviceName() + ' · ' : '') + songLine(current) : WORDS[view]);
+    if (view === 'playing') { writeLine($('miniSub'), onTv() ? 'On ' + deviceName() : '', current); } else { writeLine($('miniSub'), WORDS[view], null); }
     setIcon($('miniToggle'), icon, label);
 
     $('full').className = 'full ' + view;
@@ -173,6 +179,7 @@
     text($('freq'), freq(current));
     $('ticks').style.transform = dialOffset(current, DIAL_STEP, 'px');
     text($('fullName'), current.name);
+    $('fullLines').className = song ? 'lines is-song' : 'lines';
     text($('fullSong'), song ? song.title : current.about);
     text($('fullArtist'), song ? song.artist : '');
     text($('fullState'), view === 'playing' ? 'Live on ' + deviceName()

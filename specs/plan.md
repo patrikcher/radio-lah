@@ -10,7 +10,8 @@ Approved. Follows the [requirements](requirements.md).
 | Item | Priority | Status | Still to do |
 |---|---|---|---|
 | Device test page | Step 1 | ✅ Done | |
-| Play a station | Must | Built | Listen to all 18 stations. Only LOVE 972 has been heard, on the test page |
+| Play a station | Must | ✅ Done | |
+| Long listening | Must | Built | Play for 10 minutes with the phone locked |
 | Cast to the TV from Android | Must | Built | Cast from the main app. The test page worked |
 | TV browser | Must | Built | Try it on the TV |
 | AirPlay | Must | Built, checks deferred | Install a receiver app on the TV, then try it |

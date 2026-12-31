@@ -34,6 +34,7 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .sub { color: var(--soft); font-size: 16px; }
 .flag { color: var(--ink); font-weight: 600; }
 .failed .flag { color: var(--on); }
+.sub .note { display: inline-block; width: 16px; height: 16px; margin-right: 5px; vertical-align: -2px; }
 .icon { flex: none; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--soft); }
 .heart svg { fill: none; }
 .heart[aria-pressed="true"] { color: var(--on); }
@@ -45,6 +46,8 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .mini .tile { width: 52px; height: 52px; border-radius: 12px; font-size: 24px; }
 .round { flex: none; width: 52px; height: 52px; margin-left: 8px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--ink); color: var(--bg); }
 .connecting .round svg { opacity: .45; }
+
+.mini .flag { color: inherit; font-weight: inherit; }
 
 /* ---- full player: the station's colour fills the screen ---- */
 .full { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2; overflow-x: hidden; overflow-y: auto; background: var(--c); color: #fff; transition: background-color .4s; }
@@ -61,6 +64,9 @@ h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
 .needle { position: absolute; left: 50%; top: 0; width: 4px; height: 52px; margin-left: -2px; border-radius: 2px; background: #fff; }
 .full-words { padding: 28px 0 20px; min-height: 164px; }
 .full-words h2 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+.lines { display: flex; align-items: flex-start; }
+.lines .note { display: none; flex: none; width: 28px; height: 28px; margin: 3px 10px 0 -2px; }
+.lines.is-song .note { display: block; }
 .song { font-size: 30px; line-height: 1.15; font-weight: 600; overflow-wrap: anywhere; }
 .artist { font-size: 19px; margin-top: 4px; }
 .full-controls { display: flex; flex-direction: column; align-items: center; }

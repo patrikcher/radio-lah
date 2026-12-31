@@ -50,6 +50,17 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       const p = await open(390); await says(p, '#list', 'Test Song');
       assert.match(await row(p, 'YES 933').textContent(), /Mandopop and K-pop hits/);
     },
+    async 'songs have a music note and descriptions do not'() {
+      const p = await open(390); await says(p, '#list', 'Test Song');
+      assert.equal(await row(p, 'CLASS 95').locator('.note').count(), 1);
+      assert.equal(await row(p, 'YES 933').locator('.note').count(), 0);
+      await row(p, 'CLASS 95').click(); await says(p, '#miniSub', 'Test Song');
+      assert.equal(await p.locator('#miniSub .note').count(), 1);
+      await p.click('#open'); assert(await p.locator('#fullLines .note').isVisible());
+      await p.click('#close'); await row(p, 'YES 933').click(); await says(p, '#miniSub', 'Mandopop');
+      assert.equal(await p.locator('#miniSub .note').count(), 0);
+      await p.click('#open'); assert(await p.locator('#fullLines .note').isHidden());
+    },
     async 'a broken station explains itself and others still play'() {
       const p = await open(390);
       await row(p, 'GOLD 905').click(); await says(p, '#miniSub', "Can't play");

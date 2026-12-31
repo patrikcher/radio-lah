@@ -35,7 +35,7 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 
 Status is tracked in [plan.md](plan.md).
 
-5. **Current song:** show song and artist in the app when the station provides them. Otherwise show the station description. Clear old details when changing station.
+5. **Current song:** show song and artist in the app when the station provides them. A music note marks song details. Otherwise show the station description, without the note. Clear old details when changing station.
 6. **Favourites:** a heart on each station; favourites appear first and are remembered on that device.
 7. **Backup streams:** every station has two addresses (AAC and MP3). The app tries the other one before showing a failure, on the device and on the TV, and keeps using whichever worked.
 8. **Lock screen controls:** station name, play and stop where the device supports them.
@@ -72,7 +72,7 @@ All 18 appear in the public Radio Browser directory. Each must be checked by lis
 
 | Item | Status |
 |---|---|
-| Stream addresses | All 18 stations redirect to an HTTPS address in both AAC and MP3. LOVE 972 played on an iPhone and the TV; the others are not yet heard |
+| Stream addresses | All 18 stations redirect to an HTTPS address in both AAC and MP3. All 18 have been heard on an iPhone, and LOVE 972 on the TV |
 | Song details | Read successfully in Safari for LOVE 972, including when the song ends |
 | Casting | Works from Chrome on Android to the household TV, using the test page and LOVE 972. Long listening not yet reported |
 | iPhone and iPad | Web casting is not supported in iOS browsers. Uses AirPlay or the TV browser instead |
