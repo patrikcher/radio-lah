@@ -4,12 +4,12 @@ Status: draft for review. Describes what the app does and why. Technology choice
 
 ## Goal
 
-Let one person quickly play live Singapore radio on their phone or computer, or on their Android TV through Google Cast. Built for personal use.
+Let a two-person household, one on Android and one on iPhone, quickly play live Singapore radio on their own devices or on their shared Android TV. Built for personal use.
 
 ## Must have
 
 ### 1. Play a station
-- The home screen lists the stations below under language headings, with logo or initials, name and short description.
+- The home screen lists the stations below under language headings, with coloured initials, name and short description.
 - One tap plays a station. Choosing another stops the first; two never play together.
 - The row and mini player show "Connecting…" at once, then "Playing" when sound starts.
 - Stop ends playback. Play rejoins the live broadcast.
@@ -18,7 +18,7 @@ Let one person quickly play live Singapore radio on their phone or computer, or 
 ### 2. Cast to a TV
 - When the browser supports casting, a cast button appears in the mini and full players.
 - Casting moves the current station to the TV and silences the phone or computer.
-- The TV shows the station name and logo.
+- The TV shows the station name and its initials artwork.
 - While casting, the app names the TV and controls its station, stop and volume.
 - Locking the phone does not stop the TV.
 - Disconnecting never makes the phone or computer start playing by itself.
@@ -71,12 +71,19 @@ All 17 appear in the public Radio Browser directory. Each must be checked by lis
 | Stream addresses | Of 11 Mediacorp and SPH streams requested, all redirected to a live HTTPS address. Audio not yet heard |
 | Song details | All 12 stations checked advertise a song information feed. Contents not yet read |
 | Casting | Not yet tested. Biggest unknown; tested first in the plan phase |
-| iPhone and iPad | Web casting is not supported in iOS browsers |
+| iPhone and iPad | Web casting is not supported in iOS browsers. Listening on the iPhone itself is in scope; the route to the TV is open question 1 |
 | Stream changes | Addresses are not an official public service and may change or be restricted |
-| Logos | Broadcasters' trademarks. Use initials until usage is decided |
+| Logos | Broadcasters' trademarks, so not used |
+
+## Decisions
+
+- Casting from Android uses Google Cast in Chrome.
+- The 17-station list is confirmed.
+- Stations use coloured initials, not logos.
 
 ## Open questions
 
-1. Which device will cast: an Android phone, an iPhone, or Chrome on a computer? An iPhone changes the casting approach.
-2. Is the station list right? Anything to add or remove?
-3. Station logos or simple coloured initials? The repository is public, so initials are the safer default.
+1. How does the iPhone get sound to the TV? Depends on whether the TV supports AirPlay. Options:
+   - **AirPlay** from Safari, if the TV supports it.
+   - **A TV version of the app**, opened on the TV and used with the TV remote.
+   - **A native iPhone app** with Google Cast.
