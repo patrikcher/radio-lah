@@ -124,6 +124,14 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       await p.evaluate(() => { fakeTV.idleReason = 'ERROR'; fakeTV.state('IDLE'); }); await says(p, '#miniSub', 'On Living Room TV');
       assert.equal(await p.evaluate(() => fakeTV.loads.length), 4);
     },
+    async 'every section is in frequency order, favourites included'() {
+      const p = await open(390);
+      for (const n of ['OLI 968', '987', 'RIA 897']) await p.getByRole('button', { name: 'Favourite ' + n, exact: true }).click();
+      const groups = await p.locator('.group').evaluateAll(gs => gs.map(g => [...g.querySelectorAll('.tile')].map(t => parseFloat(t.textContent))));
+      assert.deepEqual(groups[0], [89.7, 96.8, 98.7]);
+      assert.equal(groups.flat().length, 18);
+      for (const g of groups) assert.deepEqual(g, [...g].sort((a, b) => a - b));
+    },
     async 'favourites move to the top and are remembered'() {
       const p = await open(390);
       await p.getByRole('button', { name: 'Favourite OLI 968' }).click();
@@ -132,7 +140,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       assert.equal(await p.locator('.station').count(), 18);
     },
     async 'TV remote reaches every station and the player'() {
-      const p = await open(1280); await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      const p = await open(1280); await p.locator('.station').first().click(); await says(p, '.rowline.current', 'Playing');
       const seen = new Set(); const at = async () => seen.add(await p.evaluate(() => document.activeElement.getAttribute('data-key') || document.activeElement.id));
       for (let i = 0; i < 12; i++) {
         for (const k of ['ArrowLeft', 'ArrowRight']) for (let j = 0; j < 6; j++) { await at(); await p.keyboard.press(k); }

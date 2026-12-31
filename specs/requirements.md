@@ -6,6 +6,7 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 
 ### 1. Play a station
 - The home screen lists the stations below under language headings, with its FM frequency on a coloured tile, name and short description.
+- Each section, including Favourites, is in frequency order, lowest first.
 - One tap plays a station. Choosing another stops the first; two never play together.
 - The row and mini player show "Connecting…" at once, then "Playing" when sound starts.
 - Stop ends playback. Play rejoins the live broadcast.
@@ -52,8 +53,8 @@ Next song, alarm clock, rewind, recording, accounts, syncing across devices.
 
 | Language | Stations |
 |---|---|
-| English | CLASS 95, GOLD 905, 987, CNA938, SYMPHONY 924, Kiss92, ONE FM 91.3, MONEY FM 89.3, Power 98 (online only) |
-| Chinese | YES 933, LOVE 972, CAPITAL 958, UFM100.3, 96.3 Hao FM, 88.3JIA (Chinese and English) |
+| English | MONEY FM 89.3, GOLD 905, ONE FM 91.3, Kiss92, SYMPHONY 924, CNA938, CLASS 95, Power 98 (online only), 987 |
+| Chinese | 88.3JIA (Chinese and English, online only), YES 933, CAPITAL 958, 96.3 Hao FM, LOVE 972, UFM100.3 |
 | Malay | RIA 897, WARNA 942 |
 | Tamil | OLI 968 |
 

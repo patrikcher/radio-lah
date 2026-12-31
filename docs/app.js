@@ -74,7 +74,7 @@
   function buildList() {
     var focused = document.activeElement && document.activeElement.getAttribute('data-key');
     var groups = [];
-    var fav = STATIONS.filter(isFavourite);
+    var fav = STATIONS.filter(isFavourite).sort(function (a, b) { return a.fm - b.fm; });
     if (fav.length) { groups.push(['Favourites', fav]); }
     ['English', 'Chinese', 'Malay', 'Tamil'].forEach(function (language) {
       var rest = STATIONS.filter(function (s) { return s.language === language && !isFavourite(s); });
