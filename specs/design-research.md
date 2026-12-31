@@ -23,7 +23,7 @@ These are observations of single screens, not usability test results. We borrow 
 |---|---|---|
 | Same Wi-Fi hint in the device picker | [Google TV](https://mobbin.com/screens/0bfce2b7-b076-40a0-803b-458076e99ee7) | Chrome owns the picker, so our hint goes in help text beside the cast button |
 | Separate favourites screen | [Deezer](https://mobbin.com/screens/c2ae4024-3298-4129-9a1b-541ed3dac70c) | A "Favourites" group at the top of the home list; the list is too short for another screen |
-| Loading animation filling the player | [Spotify](https://mobbin.com/screens/553f1975-c606-498b-9d5d-e8e3fc881425) | Small "Connecting…" state on the play button and row |
+| Loading animation filling the player | [Spotify](https://mobbin.com/screens/553f1975-c606-498b-9d5d-e8e3fc881425) | Small ring on the stop button, with "Connecting…". See [Feedback and motion](#feedback-and-motion) |
 
 ## Avoid
 
@@ -31,6 +31,20 @@ These are observations of single screens, not usability test results. We borrow 
 - **Tab bars and sidebars:** built for large catalogues. We have one list and one player.
 - **Offline screens with no action** ([Fanatics Live](https://mobbin.com/screens/211a7715-c3dc-46cc-af99-467d6575c34d)): always offer a next step.
 - **Skip and seek buttons:** they do not match live radio.
+
+## Feedback and motion
+
+Added December 2026 from three more Mobbin searches. Mobbin shows still images, so it is evidence of what is displayed, not of movement or press effects. Those rest on published guidance.
+
+| Finding | Source | Decision |
+|---|---|---|
+| Waiting is shown by a ring or spinner, always with words | [Spotify](https://mobbin.com/screens/553f1975-c606-498b-9d5d-e8e3fc881425), [Ring](https://mobbin.com/screens/e378c111-58ac-44a3-9307-3afd12fb2b12), [Grok Bot](https://mobbin.com/screens/fcdf8aba-4143-4ee8-8938-81da5e9ca7a4) | A thin ring turns on the stop button while connecting, beside "Connecting…" |
+| The ring goes around the thing being connected | [Tonal](https://mobbin.com/screens/e1c04d07-892d-4cca-94ea-cc80b8d5cbe8), [Philips Hue](https://mobbin.com/screens/5d86f5f6-1e1a-419a-9026-178217115dad) | On the stop button, which is always on screen |
+| Feedback later than 0.1 seconds feels slow | [High Performance Mobile](https://www.oreilly.com/library/view/high-performance-mobile/9781491912546/ch08.html) | Pressed state appears at once and fades on release |
+| A light tint covers the item while it is held | [Material Design states](https://m2.material.io/go/design-states) | Tint on rows and buttons. The round play/stop button also shrinks slightly; support for shrinking is informal only |
+| Movement over 5 seconds beside other content needs a way to stop it | [WCAG 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide) | Stop works while connecting. Reconnecting, which can last 5 minutes, uses words only |
+
+**Not used:** a pulse on the station tile (no clear example found, and a ring is more familiar), vibration (not properly supported on iPhone web pages), and bars that follow the music (the streams may not allow it).
 
 ## Resulting structure
 

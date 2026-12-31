@@ -9,6 +9,9 @@ Part of the constitution, with [mission.md](mission.md) and [tech-stack.md](tech
 - Each section, including Favourites, is in frequency order, lowest first.
 - One tap plays a station. Choosing another stops the first; two never play together.
 - The row and mini player show "Connecting…" at once, then "Playing" when sound starts.
+- While connecting, a ring turns on the stop button in the mini and full players. The button still works. Reconnecting shows words only.
+- Rows and buttons show a light tint as soon as they are pressed; the round play/stop button also shrinks slightly.
+- With reduced motion turned on, the ring stays still and nothing shrinks. The tint and words remain.
 - Stop ends playback. Play rejoins the live broadcast.
 - Volume can be changed where the device allows it.
 
