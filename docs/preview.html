@@ -9,7 +9,7 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="app.css?v=c2bc2c65">
+<link rel="stylesheet" href="app.css?v=40f057a0">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -57,7 +57,26 @@
 
 <p id="say" class="sr" role="status"></p>
 <audio id="audio" preload="none" x-webkit-airplay="allow"></audio>
+<script>
+// Runs before everything else, so a failure in any other file still shows a message.
+(function () {
+  var reason = '';
+  function check() {
+    var list = document.getElementById('list');
+    if (list.children.length) { return; }
+    list.innerHTML = '<p class="broken">The station list didn\'t load.</p><button type="button" class="reload">Reload</button><p class="reason"></p>';
+    list.querySelector('.reason').textContent = reason;
+    list.querySelector('button').onclick = function () { location.replace(location.pathname + '?r=' + Date.now()); };
+  }
+  window.addEventListener('error', function (e) {
+    var file = e.target && (e.target.src || e.target.href);
+    reason = reason || (e.message ? e.message + ' (line ' + e.lineno + ')' : 'Could not load ' + file);
+    setTimeout(check, 0);
+  }, true);
+  setTimeout(check, 8000);
+})();
+</script>
 <script src="stations.js?v=77f997c1"></script>
-<script src="app.js?v=5b06f433"></script>
+<script src="app.js?v=89068ebe"></script>
 </body>
 </html>
