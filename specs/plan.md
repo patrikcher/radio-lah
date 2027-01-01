@@ -12,7 +12,7 @@ Approved. Follows the [requirements](requirements.md).
 | Device test page | Step 1 | ✅ Done | |
 | Play a station | Must | ✅ Done | |
 | Interruptions by other apps | Must | ✅ Done, on iPhone | |
-| Long listening | Must | Built | Passed on iPhone. On the Android phone the sound stopped when the screen locked a few seconds after starting; still fails after the interruption fix: cut 3 to 5 seconds after locking. The log shows our player still running while locked, so Android is probably muting Chrome. Next: `docs/lock-test.html` compares five ways of playing on the phone; use the one that survives the lock |
+| Long listening | Must | Built | Passed on iPhone. On the Android phone, sound went silent soon after locking while the player kept running, then worked again with no change to the player; cause unknown. It has since passed 10 minutes locked. Needs one more pass on another day. If the silence returns, run `docs/lock-test.html` while it is failing |
 | Cast to the TV from Android | Must | Built | Cast from the main app, lock the phone for 10 minutes, then change volume and station |
 | TV browser | Must | ✅ Done, using the TV Bro browser | |
 | AirPlay | Must | ✅ Done, using the PigeonCast app on the TV | |
