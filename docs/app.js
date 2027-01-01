@@ -354,6 +354,23 @@
   ['play', 'playing', 'pause', 'waiting', 'stalled', 'error', 'ended'].forEach(function (name) {
     audio.addEventListener(name, function () { note(name); });
   });
+  if (logging) {
+    document.addEventListener('visibilitychange', function () { note(document.hidden ? 'SCREEN LOCKED OR APP HIDDEN' : 'APP VISIBLE AGAIN'); });
+    document.addEventListener('freeze', function () { note('Phone froze the app'); });
+    document.addEventListener('resume', function () { note('Phone unfroze the app'); });
+    window.addEventListener('offline', function () { note('Connection lost'); });
+    window.addEventListener('online', function () { note('Connection back'); });
+    var tick = Date.now();
+    var heard = 0;
+    setInterval(function () {
+      var gap = Math.round((Date.now() - tick) / 1000);
+      if (gap > 8) { note('App was asleep for ' + gap + ' seconds'); }
+      else if (document.hidden && state === 'playing' && audio.currentTime === heard) { note('Sound not moving'); }
+      tick = Date.now();
+      heard = audio.currentTime;
+    }, 3000);
+    setTimeout(function () { note('Browser: ' + navigator.userAgent + (document.wasDiscarded ? ' (page was closed by the phone)' : '')); }, 0);
+  }
 
   audio.addEventListener('playing', function () {
     if (isCasting()) { return; }

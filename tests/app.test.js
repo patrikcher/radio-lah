@@ -174,6 +174,8 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       await p.click('#miniToggle'); await says(p, '#miniSub', 'Stopped'); assert.deepEqual(p.errors, []);
       assert.equal(await p.locator('.reason').count(), 0);
       await p.goto(p.url().split('?')[0] + '?log=1'); await row(p, 'CLASS 95').click(); await says(p, '#home', 'playing [');
+      await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); await says(p, '#home', 'SCREEN LOCKED');
+      assert.deepEqual(p.errors, []);
     },
     async 'a broken station explains itself and others still play'() {
       const p = await open(390);
