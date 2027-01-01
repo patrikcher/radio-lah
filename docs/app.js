@@ -326,7 +326,7 @@
     nudgeTimers = [];
     if (!isAirPlaying()) { return; }
     var since = Date.now();
-    [3000, 7000].forEach(function (wait) {
+    [3000, 10000].forEach(function (wait) {            // a real TV took about 3 seconds to start after the first
       nudgeTimers.push(setTimeout(function () {
         var before = audio.currentTime;
         nudgeTimers.push(setTimeout(function () {
