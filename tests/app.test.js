@@ -155,6 +155,26 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       await p.click('#miniToggle'); await says(p, '#miniSub', 'Stopped'); await hide(true); await hide(false);
       await p.waitForTimeout(200); await says(p, '#miniSub', 'Stopped'); assert.deepEqual(p.errors, []);
     },
+    async 'AirPlay: says play again only if the TV has not started'() {
+      const p = await open(390, false, false, true);
+      await p.evaluate(() => {
+        const a = document.getElementById('audio'), play = a.play; window.plays = 0; window.stuck = true;
+        a.webkitCurrentPlaybackTargetIsWireless = true;
+        Object.defineProperty(a, 'currentTime', { get: () => window.stuck ? 0 : Date.now() / 1000 });
+        a.play = function () { window.plays++; return play.call(a); };
+      });
+      const plays = () => p.evaluate(() => window.plays);
+      const pass = async () => { for (const ms of [3100, 1300, 3000, 1300, 9000, 9000]) { await p.clock.runFor(ms); await p.waitForTimeout(50); } };
+      await row(p, 'CLASS 95').click(); await says(p, '#miniSub', 'On your TV'); await pass();
+      assert.equal(await plays(), 3, 'first play and two more'); await says(p, '#miniSub', 'On your TV');
+      await p.evaluate(() => { window.plays = 0; window.stuck = false; });
+      await row(p, 'YES 933').click(); await says(p, '.rowline.current', 'YES 933'); await pass(); assert.equal(await plays(), 1);
+      await p.evaluate(() => { window.plays = 0; document.getElementById('audio').webkitCurrentPlaybackTargetIsWireless = false; window.stuck = true; });
+      await row(p, 'LOVE 972').click(); await says(p, '.rowline.current', 'LOVE 972'); await pass(); assert.equal(await plays(), 1, 'the phone itself is left alone');
+      await p.click('#miniToggle'); await says(p, '#miniSub', 'Stopped'); assert.deepEqual(p.errors, []);
+      assert.equal(await p.locator('.reason').count(), 0);
+      await p.goto(p.url().split('?')[0] + '?log=1'); await row(p, 'CLASS 95').click(); await says(p, '#home', 'playing [');
+    },
     async 'a broken station explains itself and others still play'() {
       const p = await open(390);
       await row(p, 'GOLD 905').click(); await says(p, '#miniSub', "Can't play");

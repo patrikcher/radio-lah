@@ -15,7 +15,7 @@ Approved. Follows the [requirements](requirements.md).
 | Long listening | Must | Built | Passed on iPhone. On the Android phone the sound stopped when the screen locked a few seconds after starting; cause not yet known. Retest with the interruption fix |
 | Cast to the TV from Android | Must | Built | Cast from the main app, lock the phone for 10 minutes, then change volume and station |
 | TV browser | Must | ✅ Done, using the TV Bro browser | |
-| AirPlay | Must | Built, checks deferred | Install a receiver app on the TV, then try it |
+| AirPlay | Must | Built | The button works, with ScreenDock (trial expired) and PigeonCast. PigeonCast needed play pressed on the TV remote for every station; retest with the app sending play again |
 | Failure messages and auto restart | Must | ✅ Done | |
 | Current song | Should | ✅ Done | |
 | Favourites | Should | ✅ Done | |

@@ -294,8 +294,10 @@
     setState('connecting');
     armTimeout();
     if (isCasting()) { playOnTv(current, mine); return; }
+    nudging = false;
     audio.src = streamUrl(current, format);
     var promise = audio.play();
+    checkAirPlay();
     if (promise && promise.catch) {
       promise.catch(function (e) {
         if (mine !== attempt) { return; }
@@ -315,6 +317,44 @@
   }
   function toggle() { if (state === 'playing' || state === 'connecting' || state === 'waiting') { stop(); } else { play(current); } }
 
+  // Some AirPlay receivers miss "play" while still loading the station, and then wait for their own
+  // remote. Check twice after each start, and say "play" again if the sound is not moving.
+  var nudgeTimers = [];
+  var nudging = false;
+  function checkAirPlay() {
+    nudgeTimers.forEach(clearTimeout);
+    nudgeTimers = [];
+    if (!isAirPlaying()) { return; }
+    var since = Date.now();
+    [3000, 7000].forEach(function (wait) {
+      nudgeTimers.push(setTimeout(function () {
+        var before = audio.currentTime;
+        nudgeTimers.push(setTimeout(function () {
+          var pausedBySwitch = state === 'paused' && pausedAt > since - 5000;
+          var stuck = audio.paused || audio.currentTime === before;
+          note('AirPlay check: ' + (stuck ? 'not moving' : 'moving'));
+          if (!isAirPlaying() || !stuck || !(pausedBySwitch || state === 'playing' || state === 'connecting')) { return; }
+          note('Sending play again');
+          if (!audio.paused) { nudging = true; audio.pause(); }
+          var again = audio.play();
+          if (again && again.catch) { again.catch(function (e) { note('Play refused: ' + e.name); }); }
+        }, 1200));
+      }, wait));
+    });
+  }
+
+  // Add ?log=1 to the address to see what the player is doing, for finding faults on a real device.
+  var logging = /[?&]log=1/.test(location.search);
+  function note(what) {
+    if (!logging) { return; }
+    var line = el('p', 'reason', new Date().toTimeString().slice(0, 8) + ' ' + what + ' [' + state + ', ' + audio.currentTime.toFixed(1) + 's' +
+      (audio.paused ? ', paused' : '') + (isAirPlaying() ? ', AirPlay' : '') + ']');
+    $('home').insertBefore(line, $('list'));
+  }
+  ['play', 'playing', 'pause', 'waiting', 'stalled', 'error', 'ended'].forEach(function (name) {
+    audio.addEventListener(name, function () { note(name); });
+  });
+
   audio.addEventListener('playing', function () {
     if (isCasting()) { return; }
     if (state === 'connecting') { nowPlaying(); }
@@ -331,6 +371,7 @@
   });
   audio.addEventListener('ended', function () { if (state === 'playing' && !isCasting()) { streamFailed(); } });
   audio.addEventListener('pause', function () {
+    if (nudging) { nudging = false; return; }
     if (audio.getAttribute('src') && !audio.ended && state === 'playing') {
       if (navigator.onLine === false) { streamFailed(); return; }
       if (!controlsHandled) { stop(); return; }
@@ -535,7 +576,7 @@
       airPlayFound = e.availability === 'available';
       render();
     });
-    audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', render);
+    audio.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', function () { note('AirPlay switched'); render(); checkAirPlay(); });
   }
 
   // ---------- keyboard and TV remote ----------
@@ -596,7 +637,7 @@
       if (!latest || latest === running || onTv() || (state !== 'idle' && state !== 'failed')) { return; }
       var tag = 'u=' + latest.replace(/[^,]*=/g, '').replace(/,/g, '-');
       if (location.search.indexOf(tag) >= 0) { return; }   // already tried: do not loop
-      location.replace(location.pathname + '?' + (/[?&]tv=1/.test(location.search) ? 'tv=1&' : '') + tag);
+      location.replace(location.pathname + '?' + (logging ? 'log=1&' : '') + (/[?&]tv=1/.test(location.search) ? 'tv=1&' : '') + tag);
     };
     xhr.send();
   }
