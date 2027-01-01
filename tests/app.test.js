@@ -127,6 +127,34 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       }
       assert.equal(new Set(seen).size, 2, 'the page follows the device light or dark setting');
     },
+    async 'another app interrupting pauses the radio, and it returns to live'() {
+      const p = await open(390, false, false, true);
+      const hide = h => p.evaluate(x => { Object.defineProperty(document, 'hidden', { value: x, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+      const pause = () => p.evaluate(() => document.getElementById('audio').pause());
+      const src = () => p.evaluate(() => document.getElementById('audio').getAttribute('src'));
+      const asks = () => p.asked.filter(a => /CLASS95/.test(a)).length;
+      await row(p, 'CLASS 95').click(); await says(p, '.rowline.current', 'Playing');
+      await hide(true); await pause(); await says(p, '#miniSub', 'Paused');
+      assert(await src(), 'the stream stays attached so the phone can resume it');
+      const before = asks(); await p.clock.fastForward(60000); assert.equal(asks(), before, 'never barges in on the other app');
+      await hide(false); await says(p, '.rowline.current', 'Playing'); assert.equal(asks(), before + 1, 'rejoins live');
+      await hide(true); await pause(); await says(p, '#miniSub', 'Paused'); await p.clock.fastForward(20000);
+      await p.evaluate(() => document.getElementById('audio').play()); await says(p, '.rowline.current', 'Playing');
+      const n = asks(); await hide(false); await p.waitForTimeout(300); await says(p, '.rowline.current', 'Playing'); assert.equal(asks(), n + 1, 'catches up with live');
+      await hide(true); await pause(); await says(p, '#miniSub', 'Paused'); await p.clock.fastForward(31 * 60000); await hide(false);
+      await p.waitForTimeout(200); await says(p, '#miniSub', 'Paused');
+      await p.evaluate(() => { const a = document.getElementById('audio'); a.realPlay = a.play; a.play = () => Promise.reject(new DOMException('', 'NotAllowedError')); });
+      await p.click('#miniToggle'); await says(p, '#miniSub', "Can't play");
+      await p.evaluate(() => { const a = document.getElementById('audio'); a.play = a.realPlay; });
+      await p.click('#miniToggle'); await says(p, '.rowline.current', 'Playing');
+      await pause(); await says(p, '#miniSub', 'Paused');
+      await p.evaluate(() => { document.getElementById('audio').play = () => Promise.reject(new DOMException('', 'NotAllowedError')); });
+      await hide(false); await p.waitForTimeout(200); await says(p, '#miniSub', 'Paused');
+      await p.evaluate(() => { const a = document.getElementById('audio'); a.play = a.realPlay; });
+      await p.click('#miniToggle'); await says(p, '.rowline.current', 'Playing');
+      await p.click('#miniToggle'); await says(p, '#miniSub', 'Stopped'); await hide(true); await hide(false);
+      await p.waitForTimeout(200); await says(p, '#miniSub', 'Stopped'); assert.deepEqual(p.errors, []);
+    },
     async 'a broken station explains itself and others still play'() {
       const p = await open(390);
       await row(p, 'GOLD 905').click(); await says(p, '#miniSub', "Can't play");

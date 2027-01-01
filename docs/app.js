@@ -6,6 +6,7 @@
   var START_TIMEOUT = 10000;       // for each address
   var RETRY_EVERY = 15000;
   var GIVE_UP_AFTER = 5 * 60000;   // so the radio never bursts into life much later
+  var RESUME_WITHIN = 30 * 60000;  // after an interruption, restart on return to the app if within this
   var SETTLED = 30000;             // after playing this long, a drop may use the backup again
   // Paste the ID from the Google Cast developer console here to use our own TV screen (tv.html).
   // While empty, the TV shows Google's standard screen.
@@ -14,7 +15,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var audio = $('audio');
   var current = null;
-  var state = 'idle';              // idle | connecting | playing | waiting (to reconnect) | failed
+  var state = 'idle';              // idle | connecting | playing | waiting (to reconnect) | failed | paused (by another app or the phone)
   var attempt = 0;                 // ignores late events from an earlier station
   var failTimer = null;
   var format = 'aac';              // address in use: 'aac' or 'mp3'
@@ -24,6 +25,9 @@
   var resumeUntil = 0;             // while reconnecting: when to give up
   var retryTimer = null;
   var startedOnTv = false;
+  var pausedAt = 0;                // when another app or the phone interrupted us
+  var resuming = false;            // restarting by ourselves after that
+  var behindLive = false;          // the phone resumed the old sound while we were out of sight
   var bestFormat = {};             // mount -> the format that last worked, until the page closes
   var songs = {};                  // mount -> { title, artist, ends }
   var rows = [];
@@ -165,7 +169,7 @@
     }
     node.appendChild(document.createTextNode(line));
   }
-  var WORDS = { idle: 'Stopped', connecting: 'Connecting…', playing: 'Playing', waiting: 'Reconnecting…', failed: 'Can\'t play' };
+  var WORDS = { idle: 'Stopped', connecting: 'Connecting…', playing: 'Playing', waiting: 'Reconnecting…', paused: 'Paused', failed: 'Can\'t play' };
 
   function render() {
     // Show one steady message while reconnecting, not every attempt.
@@ -205,6 +209,7 @@
       : view === 'connecting' ? 'Connecting…'
       : view === 'waiting' ? 'Connection lost. ' + current.name + ' will restart when it\'s back.'
       : view === 'idle' ? 'Stopped'
+      : view === 'paused' ? 'Paused by another app or your phone. Tap play to go back to live.'
       : navigator.onLine === false ? 'You\'re offline. Reconnect, then try again.'
       : 'Can\'t play ' + current.name + ' right now. Check your connection, or try another station.');
     setIcon($('fullToggle'), icon, label);
@@ -264,6 +269,7 @@
     clearTimeout(retryTimer);
     wasPlaying = true;
     resumeUntil = 0;
+    resuming = false;
     setState('playing');
   }
   function armTimeout() {
@@ -276,6 +282,7 @@
     format = bestFormat[s.mount] || 'aac';
     backupUsed = false;
     cancelRetry();
+    resuming = false;
     startedOnTv = isCasting();
     state = 'idle';
     start();
@@ -283,6 +290,7 @@
   }
   function start() {
     var mine = ++attempt;
+    behindLive = false;
     setState('connecting');
     armTimeout();
     if (isCasting()) { playOnTv(current, mine); return; }
@@ -292,7 +300,8 @@
       promise.catch(function (e) {
         if (mine !== attempt) { return; }
         // The browser wants a tap first, so another address would not help.
-        if (e.name === 'NotAllowedError') { cancelRetry(); fail(); } else { streamFailed(); }
+        if (e.name === 'NotAllowedError' && resuming) { attempt++; clearTimeout(failTimer); resuming = false; setState('paused'); }
+        else if (e.name === 'NotAllowedError') { cancelRetry(); fail(); } else { streamFailed(); }
       });
     }
   }
@@ -307,7 +316,12 @@
   function toggle() { if (state === 'playing' || state === 'connecting' || state === 'waiting') { stop(); } else { play(current); } }
 
   audio.addEventListener('playing', function () {
-    if (state === 'connecting' && !isCasting()) { nowPlaying(); }
+    if (isCasting()) { return; }
+    if (state === 'connecting') { nowPlaying(); }
+    else if (state === 'paused') {                     // the phone resumed us
+      var late = Date.now() - pausedAt > 10000;
+      if (late && !document.hidden) { resume(); } else { nowPlaying(); behindLive = late; }
+    }
   });
   audio.addEventListener('waiting', function () {
     if (state === 'playing' && !isCasting()) { setState('connecting'); armTimeout(); }
@@ -318,9 +332,20 @@
   audio.addEventListener('ended', function () { if (state === 'playing' && !isCasting()) { streamFailed(); } });
   audio.addEventListener('pause', function () {
     if (audio.getAttribute('src') && !audio.ended && state === 'playing') {
-      if (navigator.onLine === false) { streamFailed(); } else { stop(); }
+      if (navigator.onLine === false) { streamFailed(); return; }
+      if (!controlsHandled) { stop(); return; }
+      // Our own buttons and the lock screen call stop(), so this is an interruption: another app, a
+      // call, or headphones unplugged. Keep the stream attached so the phone can resume it by itself.
+      pausedAt = Date.now();
+      setState('paused');
     }
   });
+  function resume() { resuming = true; backupUsed = false; start(); }
+  // Back in the app: return to live. Never done from behind, which would cut off the other app.
+  function backInApp() {
+    if (document.hidden || isCasting()) { return; }
+    if ((state === 'paused' && Date.now() - pausedAt < RESUME_WITHIN) || (state === 'playing' && behindLive)) { resume(); }
+  }
 
   var lockShown = '';
   function updateLockScreen(song) {
@@ -336,9 +361,10 @@
       artwork: [{ src: artUrl(current), sizes: '800x800', type: 'image/png' }]
     });
   }
+  var controlsHandled = false;
   if ('mediaSession' in navigator) {
     [['play', function () { if (current) { play(current); } }], ['pause', stop], ['stop', stop]].forEach(function (a) {
-      try { navigator.mediaSession.setActionHandler(a[0], a[1]); } catch (e) { /* not supported */ }
+      try { navigator.mediaSession.setActionHandler(a[0], a[1]); if (a[0] === 'pause') { controlsHandled = true; } } catch (e) { /* not supported */ }
     });
   }
 
@@ -575,7 +601,7 @@
     xhr.send();
   }
   checkForUpdate();
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshSongs(true); checkForUpdate(); } });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { backInApp(); refreshSongs(true); checkForUpdate(); } });
   buildList();
   render();
   refreshSongs(true);
