@@ -86,7 +86,7 @@ All 18 appear in the public Radio Browser directory. Each must be checked by lis
 | Casting | Works from Chrome on Android to the household TV, using the test page and LOVE 972. Long listening not yet reported |
 | iPhone and iPad | Web casting is not supported in iOS browsers. Uses AirPlay or the TV browser instead |
 | Bluetooth | A phone can play to the household TV's speakers over Bluetooth. Set up in the phone's settings, not in our app |
-| AirPlay on the TV | Not built in. Third-party receiver apps are unofficial and may be unreliable |
+| AirPlay on the TV | Not built in. Works with the third-party app PigeonCast, including changing stations and 10 minutes with the phone locked. The TV took about 9 seconds to start after connecting. Receiver apps are unofficial, may have trial limits and may stop working |
 | TV browser | Works on the household TV in TV Bro, a free browser app: over 10 minutes of sound, and readable from the sofa. Not tested with a screensaver or in other TV browsers |
 | melisten message | LOVE 972 sometimes played a message about Mediacorp's melisten app, on the TV and on the phone, then worked again with no change from us. Probably an advert or a station fault. If it ever blocks a station, do not work around it: link to melisten or ask permission |
 | Stream changes | Addresses are not an official public service and may change or be restricted |

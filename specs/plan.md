@@ -15,7 +15,7 @@ Approved. Follows the [requirements](requirements.md).
 | Long listening | Must | Built | Passed on iPhone. On the Android phone the sound stopped when the screen locked a few seconds after starting; cause not yet known. Retest with the interruption fix |
 | Cast to the TV from Android | Must | Built | Cast from the main app, lock the phone for 10 minutes, then change volume and station |
 | TV browser | Must | ✅ Done, using the TV Bro browser | |
-| AirPlay | Must | Built | The button works, with ScreenDock (trial expired) and PigeonCast. With PigeonCast, the app now starts the TV by itself when connecting. Confirm changing stations and 10 minutes with the phone locked |
+| AirPlay | Must | ✅ Done, using the PigeonCast app on the TV | |
 | Failure messages and auto restart | Must | ✅ Done | |
 | Current song | Should | ✅ Done | |
 | Favourites | Should | ✅ Done | |
@@ -37,4 +37,4 @@ Use the [main app](https://patrikcher.github.io/radio-lah/).
 | Either phone | Turn Wi-Fi and mobile data off for 30 seconds while playing, then on | The app says what is happening, then restarts by itself |
 | TV browser | Choose a station with the remote, leave for 10 minutes | Buttons work; sound continues past the screensaver |
 | Any | Play each of the 18 stations for 10 minutes | Right station, no stopping |
-| iPhone with a receiver app on the TV (deferred) | Tap the AirPlay button, play for 10 minutes | TV keeps playing |
+| iPhone with a receiver app on the TV | Tap the AirPlay button, play for 10 minutes | TV keeps playing |
