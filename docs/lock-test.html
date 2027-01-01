@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radio Lah lock test</title>
+<style>
+body { margin: 0 auto; max-width: 560px; padding: 20px 16px 48px; font: 18px/1.4 system-ui, sans-serif; color: #15181f; background: #f5f6f8; }
+h1 { font-size: 28px; margin: 0 0 8px; } h2 { font-size: 20px; margin: 0; } p, ol { margin: 8px 0; }
+section { background: #fff; border-radius: 16px; padding: 16px; margin: 14px 0; }
+section.on { box-shadow: 0 0 0 3px #15181f; }
+button { min-height: 48px; padding: 0 18px; margin: 6px 6px 0 0; border: 0; border-radius: 24px; font: 600 17px system-ui, sans-serif; background: #e2e5eb; color: #15181f; }
+button.go { background: #15181f; color: #fff; } button[aria-pressed="true"] { background: #b3123f; color: #fff; }
+.note { color: #565d6b; } #results { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<h1>Lock test</h1>
+<ol><li>Tap <b>Play</b> and wait until it says Playing.</li><li>Lock the phone and listen for 15 seconds.</li><li>Unlock and tap what you heard. Then do the next one.</li></ol>
+<div id="tests"></div>
+<section><h2>Results: take a screenshot of this</h2><p id="results"></p></section>
+<script>
+(function () {
+  'use strict';
+  var BASE = 'https://playerservices.streamtheworld.com/api/livestream-redirect/KISS_92';
+  var $ = function (id) { return document.getElementById(id); };
+  var TESTS = [
+    { name: 'A', about: 'Plain player', run: function (t) { stream(t, 'AAC.aac'); } },
+    { name: 'B', about: 'Tells Android it is music', session: true, run: function (t) { stream(t, 'AAC.aac'); } },
+    { name: 'C', about: 'MP3 version', session: true, run: function (t) { stream(t, '.mp3'); } },
+    { name: 'D', about: 'With a silent track alongside', session: true, run: function (t) { silent(t); stream(t, 'AAC.aac'); } },
+    { name: 'E', about: 'App feeds the sound itself', session: true, run: feed }
+  ];
+  var players = [], abort = null, active = null, device = '';
+
+  function make() { var a = document.createElement('audio'); document.body.appendChild(a); players.push(a); return a; }
+  function stopAll() {
+    if (abort) { abort.abort(); abort = null; }
+    players.forEach(function (a) { a.pause(); a.removeAttribute('src'); a.load(); a.remove(); });
+    players = [];
+    if (active) { active.box.className = ''; active.status.textContent = 'Stopped'; }
+    active = null;
+    if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; }
+  }
+  function watch(t, a) {
+    t.audio = a;
+    a.addEventListener('playing', function () { if (t === active) { t.status.textContent = 'Playing. Lock the phone now.'; } });
+    a.addEventListener('pause', function () { if (t === active) { t.events.push('paused'); show(); } });
+    a.addEventListener('error', function () { if (t === active) { problem(t, 'player error ' + (a.error ? a.error.code : '')); } });
+    var p = a.play();
+    if (p) { p.catch(function (e) { if (t === active) { problem(t, e.name); } }); }
+  }
+  function problem(t, what) { t.status.textContent = 'This one cannot play here. Go to the next.'; t.events.push(what); show(); }
+  function stream(t, ending) { var a = make(); a.src = BASE + ending; watch(t, a); }
+  function silent() {                                       // 10 seconds of silence, looping
+    var n = 80000, v = new DataView(new ArrayBuffer(44 + n));
+    function word(at, s) { for (var i = 0; i < s.length; i++) { v.setUint8(at + i, s.charCodeAt(i)); } }
+    word(0, 'RIFF'); v.setUint32(4, 36 + n, true); word(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); word(36, 'data'); v.setUint32(40, n, true);
+    for (var i = 44; i < 44 + n; i++) { v.setUint8(i, 128); }
+    var a = make(); a.loop = true; a.src = URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' })); a.play().catch(function () {});
+  }
+  function feed(t) {                                        // fetch the stream and hand it to the player piece by piece
+    if (!window.MediaSource || !MediaSource.isTypeSupported('audio/mpeg')) { problem(t, 'not supported'); return; }
+    var source = new MediaSource(), a = make(), stop = abort = new AbortController();
+    a.src = URL.createObjectURL(source);
+    source.addEventListener('sourceopen', function () {
+      var buffer = source.addSourceBuffer('audio/mpeg');
+      function idle() { return new Promise(function (ok) { if (!buffer.updating) { ok(); } else { buffer.addEventListener('updateend', ok, { once: true }); } }); }
+      fetch(BASE + '.mp3', { signal: stop.signal }).then(function (r) {
+        if (!r.ok) { throw new Error('stream ' + r.status); }
+        var reader = r.body.getReader();
+        function next() {
+          return reader.read().then(function (part) {
+            if (part.done || stop.signal.aborted) { return; }
+            return idle().then(function () { buffer.appendBuffer(part.value); return idle(); }).then(function () {
+              if (a.currentTime > 60) { buffer.remove(0, a.currentTime - 30); return idle(); }
+            }).then(next);
+          });
+        }
+        return next();
+      }).catch(function (e) { if (t === active && !stop.signal.aborted) { problem(t, e.message || e.name); } });
+    }, { once: true });
+    watch(t, a);
+  }
+  function session() {
+    if (!('mediaSession' in navigator)) { return; }
+    navigator.mediaSession.metadata = new MediaMetadata({ title: 'Lock test', artist: 'Radio Lah' });
+    navigator.mediaSession.playbackState = 'playing';
+    try { navigator.mediaSession.setActionHandler('pause', stopAll); } catch (e) { /* not supported */ }
+  }
+  function show() {
+    $('results').textContent = TESTS.map(function (t) {
+      return t.name + ': ' + (t.heard || 'not done') + (t.locked ? ' (locked ' + t.locked + 's, player moved ' + t.moved + 's)' : '') + (t.events.length ? ' [' + t.events.join(', ') + ']' : '');
+    }).join('\n') + '\n' + device;
+  }
+  TESTS.forEach(function (t) {
+    t.events = [];
+    t.box = document.createElement('section');
+    t.box.innerHTML = '<h2>' + t.name + '. ' + t.about + '</h2><p class="note">Not started</p>';
+    t.status = t.box.querySelector('p');
+    function button(label, cls, click) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.addEventListener('click', click); t.box.appendChild(b); return b; }
+    button('Play', 'go', function () {
+      stopAll(); active = t; t.events = []; t.box.className = 'on'; t.status.textContent = 'Connecting…';
+      if (t.session) { session(); }
+      t.run(t); show();
+    });
+    var choices = ['Kept playing', 'Went silent'].map(function (label) {
+      return button(label, '', function () {
+        t.heard = label.toUpperCase();
+        choices.forEach(function (b) { b.setAttribute('aria-pressed', String(b.textContent === label)); });
+        if (t === active) { stopAll(); }
+        show();
+      });
+    });
+    $('tests').appendChild(t.box);
+  });
+  var hiddenAt = 0, from = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (!active || !active.audio) { return; }
+    if (document.hidden) { hiddenAt = Date.now(); from = active.audio.currentTime; }
+    else if (hiddenAt) { active.locked = Math.round((Date.now() - hiddenAt) / 1000); active.moved = Math.round(active.audio.currentTime - from); show(); }
+  });
+  $('results').style.whiteSpace = 'pre-line';
+  device = navigator.userAgent;
+  if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+    navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion', 'uaFullVersion']).then(function (d) {
+      device = 'Phone: ' + (d.model || '?') + ', ' + d.platform + ' ' + d.platformVersion + ', Chrome ' + d.uaFullVersion; show();
+    });
+  }
+  show();
+})();
+</script>
+</body>
+</html>
