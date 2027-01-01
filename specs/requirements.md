@@ -88,6 +88,7 @@ All 18 appear in the public Radio Browser directory. Each must be checked by lis
 | Bluetooth | A phone can play to the household TV's speakers over Bluetooth. Set up in the phone's settings, not in our app |
 | AirPlay on the TV | Not built in. Third-party receiver apps are unofficial and may be unreliable |
 | TV browser | Works on the household TV in TV Bro, a free browser app: over 10 minutes of sound, and readable from the sofa. Not tested with a screensaver or in other TV browsers |
+| melisten message | LOVE 972 sometimes played a message about Mediacorp's melisten app, on the TV and on the phone, then worked again with no change from us. Probably an advert or a station fault. If it ever blocks a station, do not work around it: link to melisten or ask permission |
 | Stream changes | Addresses are not an official public service and may change or be restricted |
 | Station descriptions | Checked in December 2026 against Wikipedia and radio directories through web search, not the stations' own sites |
 | 88.3JIA | Reported to have left FM on 30 October 2025. Still streams online |

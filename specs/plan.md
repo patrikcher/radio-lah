@@ -11,9 +11,9 @@ Approved. Follows the [requirements](requirements.md).
 |---|---|---|---|
 | Device test page | Step 1 | ✅ Done | |
 | Play a station | Must | ✅ Done | |
-| Interruptions by other apps | Must | Built | Play, watch an Instagram video, then reopen Radio Lah. The radio should return |
-| Long listening | Must | Built | Passed on iPhone. On the Android phone the sound stopped when the screen locked a few seconds after starting; cause not yet known |
-| Cast to the TV from Android | Must | Built | A message about the melisten app was heard or seen while casting. It is not from our app; find out whether the station then plays |
+| Interruptions by other apps | Must | ✅ Done, on iPhone | |
+| Long listening | Must | Built | Passed on iPhone. On the Android phone the sound stopped when the screen locked a few seconds after starting; cause not yet known. Retest with the interruption fix |
+| Cast to the TV from Android | Must | Built | Cast from the main app, lock the phone for 10 minutes, then change volume and station |
 | TV browser | Must | ✅ Done, using the TV Bro browser | |
 | AirPlay | Must | Built, checks deferred | Install a receiver app on the TV, then try it |
 | Failure messages and auto restart | Must | ✅ Done | |
