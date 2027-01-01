@@ -84,6 +84,7 @@ All 18 appear in the public Radio Browser directory. Each must be checked by lis
 | Song details | Read successfully in Safari for LOVE 972, including when the song ends |
 | Casting | Works from Chrome on Android to the household TV, using the test page and LOVE 972. Long listening not yet reported |
 | iPhone and iPad | Web casting is not supported in iOS browsers. Uses AirPlay or the TV browser instead |
+| Bluetooth | A phone can play to the household TV's speakers over Bluetooth. Set up in the phone's settings, not in our app |
 | AirPlay on the TV | Not built in. Third-party receiver apps are unofficial and may be unreliable |
 | TV browser | Works on the household TV in TV Bro, a free browser app: over 10 minutes of sound, and readable from the sofa. Not tested with a screensaver or in other TV browsers |
 | Stream changes | Addresses are not an official public service and may change or be restricted |
