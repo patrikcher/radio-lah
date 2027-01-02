@@ -49,6 +49,12 @@ Playing bars beside the current item are seen in [Instagram's music list](https:
 
 **Not used:** a pulse on the station tile (no clear example found, and a ring is more familiar), vibration (not properly supported on iPhone web pages), and bars that follow the music (the streams may not allow it).
 
+## Icon and heading (January 2027)
+
+Audio app icons are usually one bold shape without words: [Spotify](https://mobbin.com/screens/259aa2ac-78f1-49be-a3fc-91851f61dbbd), [SoundCloud](https://mobbin.com/screens/988bb693-1f2a-494d-b4b7-55a6b7646e4f), [Brink](https://mobbin.com/screens/42c12908-c626-45a7-9503-598d3e38a29d). [Deezer](https://mobbin.com/screens/72499a4d-35d7-48fa-a552-2fc09d509cda) joins two ideas, a heart and sound bars. Ours joins a radio and a speech bubble ("Lah").
+
+Most home screens use a plain title; [Poolsuite FM](https://mobbin.com/screens/ba63a238-8c6e-4ec0-8a24-0ad76f4eb201) and [Sonos](https://mobbin.com/screens/533a9639-628b-4a6c-9f41-0cd908571d1f) show a styled name. Putting the symbol beside the name is our own choice, not a Mobbin finding.
+
 ## Resulting structure
 
 One home screen (Favourites, then stations by language), a mini player that is always present once a station is chosen, and a full player that opens from it.

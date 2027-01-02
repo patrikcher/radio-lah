@@ -313,7 +313,7 @@ wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(1, 3
       const manifest = await cdp.send('Page.getAppManifest');
       assert.deepEqual(manifest.errors, []); assert.equal(JSON.parse(manifest.data).name, 'Radio Lah');
       for (const icon of JSON.parse(manifest.data).icons) {
-        const png = fs.readFileSync(path.join(root, icon.src));
+        const png = fs.readFileSync(path.join(root, icon.src.split('?')[0]));
         assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes, icon.src);
       }
       const found = (await cdp.send('Page.getInstallabilityErrors')).installabilityErrors.map(e => e.errorId);

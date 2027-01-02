@@ -2,9 +2,9 @@
 @font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url(fonts/barlow-latin-600-normal.woff2) format('woff2'); }
 @font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2'); }
 
-:root { --bg: #f5f6f8; --raised: #ffffff; --ink: #15181f; --soft: #565d6b; --line: #dfe2e8; --hover: #e9ebf0; --on: #d0245a; --shadow: 0 6px 28px rgba(21,24,31,.18); }
+:root { --bg: #f5f6f8; --raised: #ffffff; --ink: #15181f; --soft: #565d6b; --line: #dfe2e8; --hover: #e9ebf0; --on: #d0245a; --brand: #b42346; --shadow: 0 6px 28px rgba(21,24,31,.18); }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #111318; --raised: #20242d; --ink: #f3f4f7; --soft: #a7aebb; --line: #272b35; --hover: #1b1f27; --on: #ff7ba0; --shadow: 0 6px 28px rgba(0,0,0,.55); }
+  :root { --bg: #111318; --raised: #20242d; --ink: #f3f4f7; --soft: #a7aebb; --line: #272b35; --hover: #1b1f27; --on: #ff7ba0; --brand: #f0708c; --shadow: 0 6px 28px rgba(0,0,0,.55); }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -20,6 +20,7 @@ svg { width: 24px; height: 24px; display: block; }
 #home { max-width: 1120px; margin: 0 auto; padding: 16px 16px 132px; padding-top: calc(16px + env(safe-area-inset-top)); }
 .top { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 4px 4px; }
 h1 { font: 600 34px/1 'Barlow Condensed', sans-serif; }
+.logo { display: inline-block; width: 1.03em; height: 1.12em; margin-right: .28em; vertical-align: -.2em; color: var(--brand); }
 #offline { color: var(--on); font-weight: 600; }
 .group h2 { font-size: 17px; font-weight: 600; color: var(--soft); padding: 24px 4px 6px; }
 .rows { list-style: none; margin: 0; padding: 0; }

@@ -48,7 +48,7 @@ Status is tracked in [plan.md](plan.md).
 6. **Favourites:** a heart on each station; favourites appear first and are remembered on that device.
 7. **Backup streams:** every station has two addresses (AAC and MP3). The app tries the other one before showing a failure, on the device and on the TV, and keeps using whichever worked.
 8. **Lock screen controls:** station name, play and stop where the device supports them.
-9. **Install to home screen** with its own icon.
+9. **Install to home screen** with its own icon: a radio shaped like a speech bubble, also shown beside the name on the home screen.
 
 ## Could have
 

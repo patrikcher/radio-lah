@@ -1,26 +1,19 @@
-// Makes the app icons in docs/. The maskable one has extra space because Android trims the edges.
-// Run: node tools/make-icon.js   (needs Playwright)
+// Makes the app icons in docs/ from the logo in docs/index.html, a radio shaped like a speech bubble.
+// The maskable one has extra space because Android trims the edges.
+// Run: node tools/make-icon.js   (needs Playwright). If the picture changes, raise ?v= in index.html and
+// manifest.webmanifest so that phones fetch the new one.
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const docs = path.join(__dirname, '..', 'docs');
+const logo = fs.readFileSync(docs + '/index.html', 'utf8').match(/<symbol id="i-logo"[^>]*>(.*?)<\/symbol>/)[1];
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 512, height: 512 } });
-  const font = fs.readFileSync(docs + '/fonts/barlow-condensed-latin-600-normal.woff2', 'base64');
-  const ticks = [-4, -3, -2, -1, 1, 2, 3, 4].map(i => `<i style="left:${256 + i * 48}px;height:${i % 2 ? 34 : 56}px"></i>`).join('');
-  await page.setContent(`<style>@font-face { font-family: BC; src: url(data:font/woff2;base64,${font}); }
-    body { margin: 0; width: 512px; height: 512px; background: hsl(345, 68%, 42%); color: #fff; font: 270px/1 BC; position: relative; overflow: hidden; }
-    div { position: absolute; top: 0; left: 0; width: 512px; height: 512px; }
-    p { position: absolute; margin: 0; top: 68px; width: 100%; text-align: center; letter-spacing: -.01em; }
-    i { position: absolute; top: 358px; width: 10px; margin-left: -5px; background: rgba(255,255,255,.75); border-radius: 3px; }
-    b { position: absolute; left: 248px; top: 358px; width: 16px; height: 92px; background: #fff; border-radius: 6px; }</style><div>
-    <p>Lah</p>${ticks}<b></b></div>`);
-  await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: docs + '/app-icon.png' });
-  await page.addStyleTag({ content: 'div { transform: scale(.8); }' });
-  await page.screenshot({ path: docs + '/app-icon-maskable.png' });
-  const small = await browser.newPage({ viewport: { width: 192, height: 192 } });
-  await small.setContent(`<body style="margin:0"><img width="192" height="192" style="display:block" src="data:image/png;base64,${fs.readFileSync(docs + '/app-icon.png', 'base64')}">`);
-  await small.screenshot({ path: docs + '/app-icon-192.png' });
+  const make = async (name, size, scale) => {
+    const page = await browser.newPage({ viewport: { width: size, height: size } });
+    await page.setContent(`<body style="margin:0;background:#b42346;color:#fff"><svg viewBox="0 0 512 512" width="${size}" height="${size}" style="display:block">
+      <g transform="translate(256 256) scale(${scale}) translate(-256 -252)">${logo}</g></svg>`);
+    await page.screenshot({ path: path.join(docs, name) });
+  };
+  await Promise.all([make('app-icon.png', 512, 1), make('app-icon-192.png', 192, 1), make('app-icon-maskable.png', 512, 0.84)]);
   await browser.close();
 })();
